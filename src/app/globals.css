@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cream: #f6efe6;
+  --color-espresso: #2b1a12;
+  --color-crema: #d9a066;
+  --color-crema-dark: #a8682f;
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-display: var(--font-display), Georgia, serif;
+}
+
+body {
+  background: var(--color-cream);
+  color: var(--color-espresso);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
