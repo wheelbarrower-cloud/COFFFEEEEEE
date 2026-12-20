@@ -1,16 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Instrument_Serif } from "next/font/google";
+import { DM_Sans, Fraunces } from "next/font/google";
 import { BottomNav } from "@/components/BottomNav";
 import { Providers } from "@/components/Providers";
 import "./globals.css";
 
-const sans = Geist({ variable: "--font-geist-sans", subsets: ["latin", "latin-ext"] });
-const display = Instrument_Serif({
-  variable: "--font-display",
-  subsets: ["latin", "latin-ext"],
-  weight: "400",
-  style: "italic",
-});
+const sans = DM_Sans({ variable: "--font-dm", subsets: ["latin", "latin-ext"] });
+const display = Fraunces({ variable: "--font-fraunces", subsets: ["latin", "latin-ext"], weight: ["600"] });
 
 export const metadata: Metadata = {
   title: "Crema Club",
@@ -20,7 +15,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#f6efe6",
+  themeColor: "#f6eedf",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
@@ -28,11 +23,14 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${sans.variable} ${display.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col pb-[calc(4rem+env(safe-area-inset-bottom))]">
+    <html lang="en" className={`${sans.variable} ${display.variable}`}>
+      <body>
         <Providers>
-          {children}
-          <BottomNav />
+          {/* On phones the app fills the screen; on larger screens it sits in a phone-sized frame like the Figma. */}
+          <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-bg md:h-[min(844px,calc(100dvh-48px))] md:w-[390px] md:rounded-[40px] md:border md:border-line md:shadow-[0_28px_60px_-24px_rgba(43,22,13,0.45)]">
+            <main className="relative min-h-0 flex-1 overflow-y-auto">{children}</main>
+            <BottomNav />
+          </div>
         </Providers>
       </body>
     </html>

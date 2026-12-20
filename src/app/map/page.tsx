@@ -3,83 +3,135 @@
 import { useState } from "react";
 import { Header } from "@/components/Header";
 import { useI18n } from "@/lib/i18n";
-import { cafes } from "@/lib/sample-data";
+import { cafes, type Cafe } from "@/lib/sample-data";
+
+type Filter = "open" | "discounts" | "specialty";
 
 function Stars({ value }: { value: number }) {
+  const full = Math.round(value);
   return (
-    <span aria-label={`${value} / 5`} className="text-crema-dark">
-      {"★".repeat(Math.round(value))}
-      <span className="text-espresso/20">{"★".repeat(5 - Math.round(value))}</span>
+    <span role="img" aria-label={`${value} / 5`} className="text-accent">
+      {"★".repeat(full)}
+      <span className="text-line">{"★".repeat(5 - full)}</span>
     </span>
   );
 }
 
+const chip = (on: boolean) =>
+  `rounded-full px-3.5 py-1.5 text-[13px] font-medium leading-[18px] ${on ? "bg-accent text-on-accent" : "bg-surface-strong text-ink"}`;
+
 export default function MapPage() {
   const { t, locale } = useI18n();
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [filters, setFilters] = useState<Filter[]>([]);
+  const [selected, setSelected] = useState<string>(cafes[0].id);
+  const [list, setList] = useState(false);
+  const [expanded, setExpanded] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
-  const [extra, setExtra] = useState<Record<string, { author: string; rating: number; text: string }[]>>({});
+  const [extra, setExtra] = useState<Record<string, Cafe["reviews"]>>({});
+
+  const toggle = (f: Filter) => setFilters((cur) => (cur.includes(f) ? cur.filter((x) => x !== f) : [...cur, f]));
+  const visible = cafes.filter(
+    (c) =>
+      (!filters.includes("open") || c.closesAt) &&
+      (!filters.includes("discounts") || c.discount) &&
+      (!filters.includes("specialty") || c.specialty),
+  );
+  const current = visible.find((c) => c.id === selected) ?? visible[0];
+  const meta = (c: Cafe) =>
+    `${c.rating.toLocaleString(locale)} · ${c.reviewCount + (extra[c.id]?.length ?? 0)} ${t("reviews")} · ${c.distanceM} m · ${
+      c.closesAt ? t("openUntil", { time: c.closesAt }) : t("closedNow")
+    }`;
 
   return (
-    <>
-      <Header title={t("map")} />
-      <main className="mx-auto w-full max-w-md">
-        <div
-          className="relative h-48 overflow-hidden border-b border-espresso/10 bg-[#e9dfd2]"
-          style={{
-            backgroundImage:
-              "linear-gradient(#d8cbbb 1px, transparent 1px), linear-gradient(90deg, #d8cbbb 1px, transparent 1px)",
-            backgroundSize: "32px 32px",
-          }}
-        >
-          {cafes.map((c, i) => (
+    <div className="flex h-full flex-col">
+      <Header
+        title={list ? t("reviewsTitle") : t("map")}
+        action={
+          <button type="button" onClick={() => setList((v) => !v)} className={chip(false)}>
+            {list ? t("map") : t("list")}
+          </button>
+        }
+      />
+      <div className="flex gap-2 overflow-x-auto px-6 pb-3">
+        {(
+          [
+            ["open", t("openNow")],
+            ["discounts", t("discounts")],
+            ["specialty", t("specialty")],
+          ] as [Filter, string][]
+        ).map(([f, label]) => (
+          <button key={f} type="button" aria-pressed={filters.includes(f)} onClick={() => toggle(f)} className={`${chip(filters.includes(f))} shrink-0`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {!list ? (
+        <div className="relative flex-1 overflow-hidden bg-surface">
+          {/* placeholder streets */}
+          <div aria-hidden className="absolute inset-x-0 top-[22%] h-3 bg-bg" />
+          <div aria-hidden className="absolute inset-x-0 top-[56%] h-2.5 bg-bg" />
+          <div aria-hidden className="absolute inset-y-0 left-[40%] w-3 bg-bg" />
+          <div aria-hidden className="absolute bottom-0 right-[22%] top-[10%] w-2.5 bg-bg" />
+
+          {visible.map((c) => (
             <button
               key={c.id}
               type="button"
-              onClick={() => setOpenId(c.id)}
-              className="absolute -translate-x-1/2 -translate-y-full text-2xl drop-shadow"
-              style={{ left: `${25 + i * 25}%`, top: `${45 + (i % 2) * 25}%` }}
-              aria-label={c.name}
+              onClick={() => setSelected(c.id)}
+              aria-label={`${c.name}, ${c.rating}`}
+              aria-pressed={current?.id === c.id}
+              className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full border px-2.5 py-0.5 text-[13px] font-medium leading-[18px] ${
+                current?.id === c.id ? "border-accent bg-accent text-on-accent" : "border-line bg-bg text-ink"
+              }`}
+              style={{ left: `${c.pos.x}%`, top: `${c.pos.y}%` }}
             >
-              📍
+              {c.discount && current?.id !== c.id ? `−${c.discount}%` : c.rating.toLocaleString(locale)}
             </button>
           ))}
-          <p className="absolute inset-x-3 bottom-2 rounded-lg bg-cream/90 px-3 py-1.5 text-xs text-espresso/70">{t("mapSoon")}</p>
-        </div>
 
-        <ul>
-          {cafes.map((c) => {
-            const reviews = [...c.reviews, ...(extra[c.id] ?? [])];
-            const expanded = openId === c.id;
-            return (
-              <li key={c.id} className="border-b border-espresso/10">
+          <p className="absolute left-6 top-3 rounded-full bg-bg/90 px-3 py-1 text-[11px] font-medium leading-[14px] text-ink-muted">{t("mapNote")}</p>
+
+          {current && (
+            <div className="absolute inset-x-6 bottom-6 rounded-[20px] border border-line bg-bg p-4">
+              <h2 className="font-display text-[18px] font-semibold leading-6">
+                {current.name} · {current.area}
+              </h2>
+              <p className="mt-0.5 text-[13px] leading-[18px] text-ink-muted">{meta(current)}</p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {current.discount && <span className={chip(true)}>{t("discountCta", { n: current.discount })}</span>}
                 <button
                   type="button"
-                  onClick={() => setOpenId(expanded ? null : c.id)}
-                  aria-expanded={expanded}
-                  className="flex w-full items-start gap-3 px-4 py-3 text-left"
+                  onClick={() => {
+                    setList(true);
+                    setExpanded(current.id);
+                  }}
+                  className={chip(false)}
                 >
-                  <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-espresso text-2xl">☕️</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-baseline justify-between gap-2">
-                      <span className="font-semibold">{c.name}</span>
-                      <span className="text-xs text-espresso/60">
-                        {c.distanceKm.toLocaleString(locale)} km
-                      </span>
-                    </span>
-                    <span className="block text-sm">
-                      <Stars value={c.rating} /> {c.rating.toLocaleString(locale)} · {c.reviewCount + (extra[c.id]?.length ?? 0)} {t("reviews")}
-                    </span>
-                    <span className="block text-xs text-espresso/60">
-                      {c.city} · <span className={c.open ? "text-green-700" : ""}>{c.open ? t("open") : t("closed")}</span> · {c.tags.join(", ")}
-                    </span>
-                  </span>
+                  {t("reviewsTitle")}
                 </button>
-
-                {expanded && (
-                  <div className="space-y-3 bg-espresso/[0.03] px-4 py-3 text-sm">
+              </div>
+            </div>
+          )}
+        </div>
+      ) : (
+        <ul className="flex-1 overflow-y-auto px-6 pb-6">
+          {visible.map((c) => {
+            const reviews = [...c.reviews, ...(extra[c.id] ?? [])];
+            const open = expanded === c.id;
+            return (
+              <li key={c.id} className="mb-3 overflow-hidden rounded-[20px] border border-line bg-surface">
+                <button type="button" aria-expanded={open} onClick={() => setExpanded(open ? null : c.id)} className="block w-full px-4 py-3 text-left">
+                  <span className="font-display block text-[18px] font-semibold leading-6">
+                    {c.name} · {c.area}
+                  </span>
+                  <span className="block text-[13px] leading-[18px] text-ink-muted">{meta(c)}</span>
+                  <Stars value={c.rating} />
+                </button>
+                {open && (
+                  <div className="space-y-3 border-t border-line bg-bg px-4 py-3">
                     {reviews.map((r, i) => (
-                      <div key={i}>
+                      <div key={i} className="text-[15px]">
                         <p>
                           <span className="font-semibold">{r.author}</span> <Stars value={r.rating} />
                         </p>
@@ -101,9 +153,9 @@ export default function MapPage() {
                         onChange={(e) => setDrafts((d) => ({ ...d, [c.id]: e.target.value }))}
                         placeholder={t("writeReview")}
                         aria-label={t("writeReview")}
-                        className="min-w-0 flex-1 rounded-full border border-espresso/20 bg-cream px-3 py-1.5 outline-none focus:border-espresso"
+                        className="min-w-0 flex-1 rounded-full border border-line bg-surface px-4 py-2 text-[15px] outline-none placeholder:text-ink-muted focus:border-accent"
                       />
-                      <button type="submit" className="rounded-full bg-espresso px-3 py-1.5 font-semibold text-cream">
+                      <button type="submit" className="rounded-full bg-accent px-4 py-2 text-[15px] font-semibold text-on-accent">
                         {t("post")}
                       </button>
                     </form>
@@ -113,7 +165,7 @@ export default function MapPage() {
             );
           })}
         </ul>
-      </main>
-    </>
+      )}
+    </div>
   );
 }

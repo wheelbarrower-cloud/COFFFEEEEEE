@@ -8,10 +8,11 @@ First skeleton. Everything runs in the browser with sample data; there are no ac
 
 | Tab | What works now | Still to do |
 | --- | --- | --- |
-| Feed | Sample posts, like (tap or double-tap), save, comments | Real posts, video playback, uploads |
-| Cafés | Placeholder map, café list with ratings, reviews you can add | Real map and location, café data |
+| Feed | Full-screen vertical posts, like, save, comments sheet | Real posts, video playback, uploads |
+| Map | Placeholder map with rating pins, filters (open now, discounts, specialty), café card, list with reviews you can add | Real map and location, café data |
 | Camera | Live camera with a circle guide for latte art, square capture | Posting the photo to the feed |
-| Profile | Placeholder profile and post grid | Accounts |
+| Saved | Posts you bookmarked (kept on the device) | Sync across devices |
+| You | Placeholder profile and post grid | Accounts |
 
 Language switches between EN and PL (top right) and defaults to the browser's language.
 
@@ -32,4 +33,4 @@ The camera needs HTTPS or `localhost`.
 
 ## Stack
 
-Next.js (App Router) with TypeScript and Tailwind CSS. The web app manifest is `src/app/manifest.ts` and the service worker is `public/sw.js`. Texts for both languages live in `src/lib/i18n.tsx`; sample content is in `src/lib/sample-data.ts`.
+Next.js (App Router) with TypeScript and Tailwind CSS. Colours and type (Fraunces and DM Sans) follow the Crema Club Figma file; on wide screens the app is shown in a phone-sized frame. The web app manifest is `src/app/manifest.ts` and the service worker is `public/sw.js`. Texts for both languages live in `src/lib/i18n.tsx`; sample content is in `src/lib/sample-data.ts`.

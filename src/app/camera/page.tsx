@@ -64,8 +64,8 @@ export default function CameraPage() {
   return (
     <>
       <Header title={t("camera")} />
-      <main className="mx-auto flex w-full max-w-md flex-col items-center gap-4 px-4 py-4">
-        <div className="relative aspect-square w-full overflow-hidden rounded-3xl bg-espresso">
+      <div className="flex flex-col items-center gap-4 px-6 pb-6">
+        <div className="relative aspect-square w-full overflow-hidden rounded-[24px] bg-accent">
           {status === "captured" && photo ? (
             // eslint-disable-next-line @next/next/no-img-element -- local data URL from the camera
             <img src={photo} alt="" className="h-full w-full object-cover" />
@@ -77,21 +77,21 @@ export default function CameraPage() {
           <div
             aria-hidden
             className="pointer-events-none absolute inset-0"
-            style={{ background: "radial-gradient(circle closest-side, transparent 0 76%, rgba(20,10,5,0.55) 76.5%)" }}
+            style={{ background: "radial-gradient(circle closest-side, transparent 0 76%, rgba(43,22,13,0.6) 76.5%)" }}
           />
           <div
             aria-hidden
-            className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[76%] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-crema"
+            className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[76%] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-surface-strong"
           />
 
           {status !== "live" && status !== "captured" && (
-            <div className="absolute inset-0 grid place-items-center p-8 text-center text-sm text-cream/90">
-              {status === "denied" ? t("cameraDenied") : status === "unsupported" ? t("cameraUnsupported") : "☕️"}
+            <div className="absolute inset-0 grid place-items-center p-8 text-center text-sm text-on-accent/90">
+              {status === "denied" ? t("cameraDenied") : status === "unsupported" ? t("cameraUnsupported") : null}
             </div>
           )}
         </div>
 
-        <p className="text-sm text-espresso/70">{t("cameraHint")}</p>
+        <p className="text-[13px] leading-[18px] text-ink-muted">{t("cameraHint")}</p>
 
         <div className="flex gap-3">
           {status === "live" ? (
@@ -99,31 +99,31 @@ export default function CameraPage() {
               type="button"
               onClick={capture}
               aria-label={t("cameraCapture")}
-              className="grid h-16 w-16 place-items-center rounded-full border-4 border-espresso bg-cream"
+              className="grid h-16 w-16 place-items-center rounded-full border-2 border-accent bg-bg"
             >
-              <span className="h-11 w-11 rounded-full bg-crema" />
+              <span className="h-11 w-11 rounded-full bg-accent" />
             </button>
           ) : status === "captured" ? (
             <>
-              <button type="button" onClick={start} className="rounded-full border border-espresso px-5 py-2.5 font-semibold">
+              <button type="button" onClick={start} className="rounded-full border border-accent px-5 py-2.5 text-[15px] font-semibold">
                 {t("cameraRetake")}
               </button>
               <button
                 type="button"
                 onClick={() => setNote(t("sharedSoon"))}
-                className="rounded-full bg-espresso px-5 py-2.5 font-semibold text-cream"
+                className="rounded-full bg-accent px-5 py-2.5 text-[15px] font-semibold text-on-accent"
               >
                 {t("cameraShare")}
               </button>
             </>
           ) : (
-            <button type="button" onClick={start} className="rounded-full bg-espresso px-6 py-3 font-semibold text-cream">
+            <button type="button" onClick={start} className="rounded-full bg-accent px-6 py-3 text-[15px] font-semibold text-on-accent">
               {t("cameraStart")}
             </button>
           )}
         </div>
-        {note && <p className="text-center text-sm text-espresso/70">{note}</p>}
-      </main>
+        {note && <p className="text-center text-[13px] leading-[18px] text-ink-muted">{note}</p>}
+      </div>
     </>
   );
 }

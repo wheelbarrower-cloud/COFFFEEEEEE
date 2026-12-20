@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "A photo and video feed, latte art camera and café map for coffee lovers.",
     start_url: "/",
     display: "standalone",
-    background_color: "#f6efe6",
-    theme_color: "#f6efe6",
+    background_color: "#f6eedf",
+    theme_color: "#f6eedf",
     icons: [
       { src: "/icon-192.png", sizes: "192x192", type: "image/png" },
       { src: "/icon-512.png", sizes: "512x512", type: "image/png" },

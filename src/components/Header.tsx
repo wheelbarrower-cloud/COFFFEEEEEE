@@ -1,22 +1,11 @@
-"use client";
-
-import { useI18n } from "@/lib/i18n";
 import { LanguageToggle } from "./LanguageToggle";
 
-export function Header({ title }: { title?: string }) {
-  const { t } = useI18n();
+export function Header({ title, action }: { title: string; action?: React.ReactNode }) {
   return (
-    <header className="sticky top-0 z-10 border-b border-espresso/10 bg-cream/95 backdrop-blur pt-[env(safe-area-inset-top)]">
-      <div className="mx-auto flex h-14 max-w-md items-center justify-between px-4">
-        {title ? (
-          <h1 className="text-lg font-semibold">{title}</h1>
-        ) : (
-          <h1 className="font-display text-2xl italic tracking-tight" title={t("tagline")}>
-            Crema Club
-          </h1>
-        )}
-        <LanguageToggle />
-      </div>
+    <header className="flex items-center gap-2 px-6 pb-3 pt-[calc(1rem+env(safe-area-inset-top))]">
+      <h1 className="font-display mr-auto text-[22px] font-semibold leading-7">{title}</h1>
+      {action}
+      <LanguageToggle />
     </header>
   );
 }
