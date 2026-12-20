@@ -48,17 +48,18 @@ export function BottomNavView({ pathname }: { pathname: string }) {
   const link = (href: string, label: string, content: (active: boolean) => React.ReactNode) => {
     const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
     return (
-      <li key={href} className="flex-1">
+      <li key={href} className="flex-1 md:flex-none">
         <Link
           href={href}
           transitionTypes={["tab"]}
           aria-current={active ? "page" : undefined}
+          aria-label={label}
           onClick={(e) => {
             haptic(6);
             if (active) backToTop(e, href);
           }}
-          className={`flex flex-col items-center gap-[3px] pb-1 pt-2 text-[10.5px] font-semibold leading-[13px] tracking-[0.01em] transition-colors active:opacity-60 ${
-            active ? (night ? "text-white" : "text-ink") : night ? "text-white/55" : "text-ink-muted"
+          className={`flex flex-col items-center gap-[3px] pb-1 pt-2 text-[10.5px] md:flex-row md:justify-center md:gap-4 md:rounded-2xl md:px-3 md:py-3 md:text-[15px] md:leading-5 md:hover:bg-ink/5 md:max-lg:text-[0px] lg:justify-start font-semibold leading-[13px] tracking-[0.01em] transition-colors active:opacity-60 ${
+            active ? (night ? "text-white md:text-ink" : "text-ink") : night ? "text-white/55 md:text-ink-muted" : "text-ink-muted"
           }`}
         >
           <span className={`grid h-[26px] place-items-center text-[25px] ${active ? "pop" : ""}`}>{content(active)}</span>
@@ -74,22 +75,22 @@ export function BottomNavView({ pathname }: { pathname: string }) {
     <nav
       aria-label="Main"
       style={{ viewTransitionName: "tabbar" }}
-      className={`relative z-30 shrink-0 select-none pb-[max(env(safe-area-inset-bottom),6px)] transition-colors duration-300 ${
-        night ? "bg-night" : "glass border-t border-[var(--glass-line)]"
+      className={`relative z-30 shrink-0 select-none pb-[max(env(safe-area-inset-bottom),6px)] transition-colors duration-300 md:order-1 md:flex md:h-full md:w-[84px] md:flex-col md:border-r md:border-t-0 md:px-3 md:pb-6 md:pt-8 lg:w-[232px] ${
+        night ? "bg-night md:bg-bg" : "glass border-t border-[var(--glass-line)]"
       }`}
     >
-      <ul className="flex items-end px-2">
+      <ul className="flex items-end px-2 md:flex-col md:items-stretch md:gap-1 md:px-0">
         {left.map((tab) => link(tab.href, t(tab.key), tab.icon))}
-        <li className="flex flex-1 justify-center pb-1.5">
+        <li className="flex flex-1 justify-center pb-1.5 md:order-last md:mt-4 md:flex-none">
           <Link
             href="/camera"
             transitionTypes={["nav-forward"]}
             onClick={() => haptic(10)}
             aria-label={t("newPost")}
             aria-current={pathname.startsWith("/camera") ? "page" : undefined}
-            className={`press grid h-[46px] w-[46px] place-items-center rounded-full border-[2.5px] ${night ? "border-white" : "border-ink"}`}
+            className={`press grid h-[46px] w-[46px] place-items-center rounded-full border-[2.5px] ${night ? "border-white md:border-ink" : "border-ink"}`}
           >
-            <span className={`grid h-[34px] w-[34px] place-items-center rounded-full text-[18px] ${night ? "bg-white text-night" : "bg-accent text-on-accent"}`}>
+            <span className={`grid h-[34px] w-[34px] place-items-center rounded-full text-[18px] ${night ? "bg-white text-night md:bg-accent md:text-on-accent" : "bg-accent text-on-accent"}`}>
               <I.Plus weight="bold" />
             </span>
           </Link>

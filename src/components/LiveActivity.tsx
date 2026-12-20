@@ -51,7 +51,7 @@ export function LiveActivity() {
   if (!item) return null;
   const d = describe(item, t);
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 z-50 px-3 pt-[calc(env(safe-area-inset-top)+8px)]">
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-50 mx-auto px-3 md:max-w-[480px] pt-[calc(env(safe-area-inset-top)+8px)]">
       <Link
         href={notificationHref(item)}
         onClick={() => setItem(null)}

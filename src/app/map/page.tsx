@@ -306,7 +306,7 @@ export default function MapPage() {
     );
 
   return (
-    <Screen scroll={false}>
+    <Screen scroll={false} wide>
       <div className="relative h-full overflow-hidden">
         {googleOk ? (
           <div className="absolute inset-0">

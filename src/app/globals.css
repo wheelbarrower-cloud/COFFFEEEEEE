@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
 /* dark: follows the phone, unless Settings picked a theme (html[data-theme]) */
+/* a page that wants the whole width on a computer (the map) marks its root with data-wide */
+@custom-variant wide (&:has([data-wide]));
+
 @custom-variant dark {
   @media (prefers-color-scheme: dark) {
     &:where(:root:not([data-theme="light"]) *) {

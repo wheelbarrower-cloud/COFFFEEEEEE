@@ -276,7 +276,7 @@ export function Sheet({
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className="relative flex max-h-[85%] flex-col rounded-t-sheet bg-card pb-[env(safe-area-inset-bottom)] text-ink shadow-[0_-16px_50px_rgb(0_0_0/0.28)] outline-none will-change-transform after:absolute after:inset-x-0 after:top-full after:h-8 after:bg-card"
+        className="relative flex max-h-[85%] flex-col rounded-t-sheet md:mx-auto md:w-full md:max-w-[560px] bg-card pb-[env(safe-area-inset-bottom)] text-ink shadow-[0_-16px_50px_rgb(0_0_0/0.28)] outline-none will-change-transform after:absolute after:inset-x-0 after:top-full after:h-8 after:bg-card"
         style={{ transform: `translate3d(0, ${y}, 0)`, transition: drag ? "none" : `transform ${ms}ms ${EASE}` }}
       >
         <div ref={grip} className="shrink-0 cursor-grab touch-none select-none active:cursor-grabbing">
