@@ -1,16 +1,19 @@
 // Stand-in artwork for photos and videos: a cup seen from above with simple milk-foam patterns.
+import { useId } from "react";
+
 type Props = { variant: number; ring: string; foam: string; className?: string };
 
 export function LatteArt({ variant, ring, foam, className }: Props) {
   const v = variant % 3;
+  const shine = useId();
   return (
     <svg viewBox="0 0 200 200" className={className} aria-hidden>
       <circle cx="100" cy="100" r="96" fill={ring} opacity="0.18" />
       <circle cx="100" cy="100" r="82" fill={ring} />
       <circle cx="100" cy="100" r="70" fill="#7b4a2c" />
-      <circle cx="100" cy="100" r="70" fill="url(#g)" opacity="0.35" />
+      <circle cx="100" cy="100" r="70" fill={`url(#${shine})`} opacity="0.35" />
       <defs>
-        <radialGradient id="g" cx="40%" cy="35%" r="75%">
+        <radialGradient id={shine} cx="40%" cy="35%" r="75%">
           <stop offset="0" stopColor="#fff" stopOpacity="0.5" />
           <stop offset="1" stopColor="#000" stopOpacity="0.25" />
         </radialGradient>

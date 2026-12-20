@@ -11,7 +11,6 @@ import { useSaved } from "@/lib/saved";
 import { backendOn } from "@/lib/supabase";
 import { BookmarkIcon, ChatIcon, HeartIcon, ShareIcon } from "./Icons";
 import { HeaderIcons } from "./HeaderIcons";
-import { LanguageToggle } from "./LanguageToggle";
 import { LatteArt } from "./LatteArt";
 import { Sheet } from "./ui";
 
@@ -242,7 +241,6 @@ export function PostCard({ post, onRemoved }: { post: FeedPost; onRemoved?: (id:
         )}
         <div className="flex items-center gap-1">
           <HeaderIcons onDark />
-          <LanguageToggle onDark />
         </div>
       </div>
 

@@ -66,9 +66,10 @@ test("bartek likes, saves, comments and reviews a café; a second review is refu
   // the count reads "1 review", and "1 recenzja" in Polish
   await b.reload();
   await expect(b.locator("main")).toContainText(/4 · 1 review(?!s)/);
-  await b.getByRole("button", { name: "pl", exact: true }).click();
+  await b.evaluate(() => localStorage.setItem("crema.locale", "pl"));
+  await b.reload();
   await expect(b.locator("main")).toContainText(/4 · 1 recenzja/);
-  await b.getByRole("button", { name: "en", exact: true }).click();
+  await b.evaluate(() => localStorage.setItem("crema.locale", "en"));
 });
 
 test("a report, a follow, and blocking hides the blocked person's posts", async () => {

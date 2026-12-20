@@ -255,9 +255,9 @@ export default function NewPostPage() {
           </div>
           <div>
             <span className="mb-1 block text-[13px] font-medium">{t("beanRating")}</span>
-            <div role="radiogroup" aria-label={t("beanRating")} className="flex gap-1 text-[24px]">
+            <div role="radiogroup" aria-label={t("beanRating")} className="-ml-2 flex text-[24px]">
               {[1, 2, 3, 4, 5].map((n) => (
-                <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n}`} onClick={() => setRating(rating === n ? 0 : n)} className={n <= rating ? "text-accent" : "text-line"}>
+                <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n}`} onClick={() => setRating(rating === n ? 0 : n)} className={`grid h-11 w-10 place-items-center ${n <= rating ? "text-accent" : "text-line"}`}>
                   ★
                 </button>
               ))}

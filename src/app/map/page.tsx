@@ -125,7 +125,7 @@ export default function MapPage() {
   return (
     <div className="flex h-full flex-col">
       <Header
-        title={list ? t("reviewsTitle") : t("map")}
+        title={list ? t("cafes") : t("map")}
         action={
           <button type="button" onClick={() => setList((v) => !v)} className={chip(false)}>
             {list ? t("map") : t("list")}
@@ -245,7 +245,7 @@ export default function MapPage() {
                         submitReview(c);
                       }}
                     >
-                      <div role="radiogroup" aria-label={t("yourRating")} className="flex gap-1 text-[20px]">
+                      <div role="radiogroup" aria-label={t("yourRating")} className="-ml-2.5 flex text-[22px]">
                         {[1, 2, 3, 4, 5].map((n) => (
                           <button
                             key={n}
@@ -254,7 +254,7 @@ export default function MapPage() {
                             aria-checked={draft.rating === n}
                             aria-label={`${n}`}
                             onClick={() => setDraft((d) => ({ ...d, rating: n }))}
-                            className={n <= draft.rating ? "text-accent" : "text-line"}
+                            className={`grid h-11 w-10 place-items-center ${n <= draft.rating ? "text-accent" : "text-line"}`}
                           >
                             ★
                           </button>
