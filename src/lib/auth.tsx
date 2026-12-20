@@ -2,6 +2,7 @@
 
 import type { User } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { forgetThisDevice } from "./push";
 import { backendOn, sb } from "./supabase";
 
 export type Profile = {
@@ -15,6 +16,13 @@ export type Profile = {
   /** null until the person finishes onboarding */
   interests: string[] | null;
   comment_policy: "everyone" | "following" | "nobody";
+  /** language and clock for push notifications */
+  locale: "en" | "pl";
+  timezone: string;
+  push_activity: boolean;
+  push_offers: boolean;
+  push_reminder: boolean;
+  push_reminder_hour: number;
 };
 
 type Auth = {
@@ -56,7 +64,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const refreshProfile = useCallback(() => loadProfile(user), [loadProfile, user]);
   const signOut = useCallback(async () => {
-    if (backendOn) await sb().auth.signOut();
+    if (!backendOn) return;
+    await forgetThisDevice();
+    await sb().auth.signOut();
   }, []);
 
   return (

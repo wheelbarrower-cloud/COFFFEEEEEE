@@ -526,7 +526,7 @@ export async function createChallenge(values: Omit<Challenge, "id">) {
 
 export type Notification = {
   id: string;
-  type: "like" | "comment" | "follow" | "review" | "hidden" | "report" | "cafe";
+  type: "like" | "comment" | "follow" | "review" | "hidden" | "report" | "cafe" | "discount";
   actor: string;
   actorAvatar?: string;
   postId: string | null;
@@ -688,7 +688,7 @@ export async function fetchBlocked(userId: string) {
 export async function exportMyData(userId: string) {
   const c = sb();
   const q = async (table: string, col: string) => (await c.from(table).select("*").eq(col, userId)).data ?? [];
-  const [profile, posts, comments, likes, saves, following, followers, reviews, reports, blocks, cafes, cafeVerifications, notifications] = await Promise.all([
+  const [profile, posts, comments, likes, saves, following, followers, reviews, reports, blocks, cafes, cafeVerifications, notifications, devices] = await Promise.all([
     q("profiles", "id"),
     q("posts", "author_id"),
     q("comments", "author_id"),
@@ -702,6 +702,7 @@ export async function exportMyData(userId: string) {
     q("cafes", "owner_id"),
     q("cafe_verifications", "requested_by"),
     q("notifications", "recipient_id"),
+    q("push_subscriptions", "user_id"),
   ]);
   const { data: files } = await c.storage.from("media").list(userId, { limit: 1000 });
   const { data: auth } = await c.auth.getUser();
@@ -721,8 +722,21 @@ export async function exportMyData(userId: string) {
     cafes,
     cafe_verifications: cafeVerifications,
     notifications,
+    // phones with notifications on: the push service address only, not the encryption keys
+    push_devices: (devices as { endpoint: string; created_at: string }[]).map((d) => ({ endpoint: d.endpoint, created_at: d.created_at })),
     files: (files ?? []).map((f) => mediaUrl(`${userId}/${f.name}`)),
   };
+}
+
+/** Remembers this phone so the person gets push notifications on it. */
+export async function savePushSubscription(endpoint: string, p256dh: string, auth: string) {
+  const { error } = await sb().rpc("save_push_subscription", { sub_endpoint: endpoint, sub_p256dh: p256dh, sub_auth: auth });
+  if (error) throw error;
+}
+
+export async function forgetPushSubscription(endpoint: string) {
+  const { error } = await sb().from("push_subscriptions").delete().eq("endpoint", endpoint);
+  if (error) throw error;
 }
 
 /** Removes the person's files, then their account and everything linked to it. */

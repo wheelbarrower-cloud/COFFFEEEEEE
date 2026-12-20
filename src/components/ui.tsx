@@ -60,3 +60,43 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
 export function Notice({ children }: { children: React.ReactNode }) {
   return <p className="rounded-[14px] bg-surface px-4 py-3 text-[13px] leading-[18px] text-ink-muted">{children}</p>;
 }
+
+/** On/off switch. Give it a visible label through `label` (or `labelledBy`) so screen readers name it. */
+export function Switch({
+  checked,
+  onChange,
+  label,
+  labelledBy,
+  describedBy,
+  disabled,
+}: {
+  checked: boolean;
+  onChange: (on: boolean) => void;
+  label?: string;
+  labelledBy?: string;
+  describedBy?: string;
+  disabled?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={`relative h-7 w-12 shrink-0 rounded-full border transition-colors disabled:opacity-45 ${
+        checked ? "border-accent bg-accent" : "border-ink-muted/70 bg-surface-strong"
+      }`}
+    >
+      <span
+        aria-hidden
+        className={`absolute top-[3px] left-[3px] h-5 w-5 rounded-full shadow-[0_1px_2px_rgba(43,22,13,0.3)] transition-transform ${
+          checked ? "translate-x-5 bg-on-accent" : "bg-ink-muted"
+        }`}
+      />
+    </button>
+  );
+}

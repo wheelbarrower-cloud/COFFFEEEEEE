@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { EditProfile } from "@/components/EditProfile";
 import { ChevronIcon } from "@/components/Icons";
+import { PushSettings } from "@/components/PushSettings";
 import { SubHeader } from "@/components/SubHeader";
 import { Button, Notice, Sheet, inputCls } from "@/components/ui";
 import { deleteMyAccount, exportMyData, fetchBlocked, setBlock, updateMyProfile } from "@/lib/api";
 import { useAuth, type Profile } from "@/lib/auth";
 import { useI18n, type Locale, type MessageKey } from "@/lib/i18n";
+import { forgetThisDevice, pushConfigured } from "@/lib/push";
 import { backendOn } from "@/lib/supabase";
 
 type Panel = null | "edit" | "blocked" | "comments";
@@ -162,6 +164,12 @@ export default function SettingsPage() {
               )}
             </Section>
 
+            {pushConfigured && (
+              <Section title={t("notifications")}>
+                <PushSettings rowCls={rowCls} />
+              </Section>
+            )}
+
             <Section title={t("privacySafety")}>
               <RowButton label={t("blockedPeople")} value={blocked ? String(blocked.length) : "…"} open={panel === "blocked"} onClick={() => toggle("blocked")} />
               {panel === "blocked" && (
@@ -285,6 +293,7 @@ function DeleteSheet({ userId, onClose }: { userId: string; onClose: () => void 
     setBusy(true);
     setFailed(false);
     try {
+      await forgetThisDevice();
       await deleteMyAccount(userId);
       router.replace("/");
     } catch {

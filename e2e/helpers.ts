@@ -1,5 +1,5 @@
 import path from "node:path";
-import { expect, type Browser, type Page, type TestInfo } from "@playwright/test";
+import { expect, type Browser, type BrowserContextOptions, type Page, type TestInfo } from "@playwright/test";
 import { Client } from "pg";
 
 /** The local Supabase started by `npx supabase start` (its default keys; CI passes its own). */
@@ -29,11 +29,12 @@ export async function value<T = unknown>(text: string, params: unknown[] = []): 
 export const fixture = (name: string) => path.join(__dirname, "fixtures", name);
 
 /** A separate browser profile, so each test person has their own sign-in. */
-export async function person(browser: Browser, info: TestInfo) {
+export async function person(browser: Browser, info: TestInfo, options: BrowserContextOptions = {}) {
   const context = await browser.newContext({
     baseURL: info.project.use.baseURL,
     viewport: { width: 390, height: 844 },
     permissions: ["camera"],
+    ...options,
   });
   const page = await context.newPage();
   const errors: string[] = [];

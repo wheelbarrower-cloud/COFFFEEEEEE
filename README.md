@@ -14,7 +14,7 @@ Beta, ready to go live. Without any keys the app runs on built-in sample data, s
 | New post | Caption, coffee details (beans, roaster, method, roast, origin), brew data, bean rating, café, weekly challenge; videos are converted to small MP4 files while you type |
 | Profile | Your posts, edit profile, café account and verification, settings |
 | Welcome | Pick coffee topics and follow people after signing up |
-| Settings | Language, account, blocked people, who can comment, download my data, delete account, privacy policy and terms |
+| Settings | Language, account, phone notifications, blocked people, who can comment, download my data, delete account, privacy policy and terms |
 
 Language switches between EN and PL and defaults to the browser's language.
 
@@ -64,6 +64,7 @@ What it covers:
 Extras:
 
 - **Notifications** for likes, comments, follows and reviews of your café, with an unread badge on the bell. Blocked people never notify you, and liking or following again doesn't repeat a notification.
+- **Phone notifications** (Web Push), turned on per device in Settings: likes, comments and follows; discounts from cafés you follow (off until you turn them on); and a daily reminder at the hour you pick, in your own time zone, only on days you haven't posted, with your streak. They arrive in your language even when the app is closed. The database hands each one to the `push` Edge Function (`supabase/functions/push`), which encrypts it for each phone (RFC 8291) and signs it with the app's VAPID key; phones the push service no longer knows are removed. On iPhone and iPad they work after Add to Home Screen. Set up in [DEPLOY.md](DEPLOY.md), step 7.
 - **Search** for people, cafés (name, district, city) and posts (title, drink, place).
 - **Café page** with description, reviews, posts tagged at the café, and the Crema Club discount: percentage, details and end date, plus a "show at the counter" screen with the member's username and today's date.
 - **Café verification:** the owner sends the café's tax ID (NIP; the app and the database check its checksum) and optionally a website, phone and note. Moderators see the requests on the moderation page with links to the VAT White List and the REGON search, then approve or reject with a reason; the owner gets a notification either way. Verified cafés get a badge on the café page, map and search, and only verified cafés show their discount. Renaming a café removes the badge until it's checked again. Owners can't verify themselves, and moderators can't decide on their own café.
@@ -94,13 +95,15 @@ These steps are for trying the backend from your computer. For the public launch
 
 With Docker installed: `npx supabase start` starts a local Supabase with the tables and sample cafés already in place, and prints the URL and publishable key to put in `.env.local`.
 
+For phone notifications on your computer, run `node scripts/push-keys.mjs --local` before `npx supabase start`. It writes the local function's keys to `supabase/functions/.env` (ignored by git) and prints the `NEXT_PUBLIC_VAPID_PUBLIC_KEY` line for `.env.local`. Notifications need a production build (`npm run build && npm start`), because the service worker only runs there.
+
 ## Tests
 
 GitHub runs these on every pull request and on every push to `main` (see [`.github/workflows/ci.yml`](.github/workflows/ci.yml)):
 
 - **Lint and types:** `npm run lint` and `npm run typecheck`.
 - **Sample data:** a build without Supabase keys, checked with Playwright: every screen opens without errors, the feed keeps loading, onboarding, settings and the offline bar work.
-- **End to end:** a build pointed at a local Supabase, checked by test people who sign up, post photos and videos, like, comment, follow, block, report, review cafés, join the weekly challenge, use discounts, moderate, post offline, download their data and delete their account. The tests also check the database to see that the app saved the right thing.
+- **End to end:** a build pointed at a local Supabase, checked by test people who sign up, post photos and videos, like, comment, follow, block, report, review cafés, join the weekly challenge, use discounts, moderate, post offline, turn on phone notifications, download their data and delete their account. The tests also check the database to see that the app saved the right thing. For notifications, the test stands in for the phone and its push service, decrypts what the `push` function sends and checks its signature.
 
 To run them on your computer (needs Docker for Supabase):
 
@@ -112,10 +115,11 @@ npm run build
 npm run test:sample
 
 # end to end
+export $(node scripts/push-keys.mjs --local)   # push keys for the local function, kept between runs
 npx supabase start
 npx supabase db reset             # the tests need a fresh database each run
-NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 \
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable key from npx supabase status> \
+export NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
+export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable key from npx supabase status>
 npm run build
 npm run test:e2e
 ```

@@ -2,7 +2,7 @@
 
 This guide takes Crema Club from your computer to a public address with real accounts. Plan for about an hour. You'll need accounts at Supabase, Vercel and Google Cloud, plus an email sending service and a domain for sending email.
 
-Keys and passwords go only into Vercel's environment settings and your own `.env.local`. Never commit them, and never paste them into a chat or an issue.
+Keys and passwords go only into Vercel's environment settings, Supabase's secrets and your own `.env.local`. Never commit them, and never paste them into a chat or an issue.
 
 ## 1. Create the Supabase project
 
@@ -12,12 +12,13 @@ Keys and passwords go only into Vercel's environment settings and your own `.env
    2. `supabase/migrations/20261220140000_extras.sql`
    3. `supabase/migrations/20261220150000_brew_settings_privacy.sql`
    4. `supabase/migrations/20261220160000_cafe_verification.sql`
+   5. `supabase/migrations/20261220170000_push_notifications.sql` (it turns on the pg_net and pg_cron extensions, which every Supabase project has)
 
    Or with the command line: `npx supabase login`, then `npx supabase link --project-ref <your-project-ref>`, then `npx supabase db push`.
 
-   Don't run `supabase/seed.sql` on the live project unless you want its three sample cafés in Kraków and the sample challenge.
+   Don't run `supabase/seed.sql` on the live project unless you want its three sample cafés in Kraków and the sample challenge. Never run `supabase/seed-local.sql` there: its settings are only for the Supabase on your computer.
 3. In **Project Settings > API Keys**, copy the project URL and the **publishable** key (it starts with `sb_publishable_`). The secret key never goes into the app.
-4. On the Free plan, a project is paused after 7 days without activity, and it has no daily backups. For a public launch, the Pro plan avoids pausing and adds daily backups. Note how many days backups are kept; the privacy policy needs that number (step 7).
+4. On the Free plan, a project is paused after 7 days without activity, and it has no daily backups. For a public launch, the Pro plan avoids pausing and adds daily backups. Note how many days backups are kept; the privacy policy needs that number (step 8).
 
 ## 2. Set up an email sender
 
@@ -39,10 +40,11 @@ Supabase's built-in email only reaches the members of your Supabase team, two me
 ## 3. Put the app on Vercel
 
 1. At [vercel.com](https://vercel.com), choose **Add New > Project** and import `wheelbarrower-cloud/COFFFEEEEEE`. Vercel detects Next.js; keep the default build settings.
-2. Under **Environment Variables**, add these three for Production and Preview:
+2. Under **Environment Variables**, add these for Production and Preview:
    - `NEXT_PUBLIC_SUPABASE_URL`: the project URL from step 1
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: the publishable key from step 1
    - `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`: the key from step 6 (you can add it later)
+   - `NEXT_PUBLIC_VAPID_PUBLIC_KEY`: the public key from step 7 (you can add it later)
 3. Deploy. You get an address like `https://crema-club.vercel.app`. To use your own domain, add it in **Settings > Domains**.
 4. These values are built into the app, so after changing any of them, redeploy (**Deployments > ⋯ > Redeploy**).
 
@@ -75,7 +77,37 @@ Sign-up confirmation links and Google sign-in only return to addresses on this l
    - API restrictions: **Maps JavaScript API** only.
 3. Put the key in Vercel as `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` and redeploy. Without a key, the Map tab shows the placeholder map.
 
-## 7. Finish the legal pages
+## 7. Turn on phone notifications
+
+People can get likes, comments, follows, café discounts and a daily reminder on their phone, even when the app is closed. This works in Chrome, Edge and Firefox on Android and computers, and on iPhone and iPad (iOS 16.4 or later) after **Add to Home Screen**. Until you finish these steps, the Notifications section stays hidden in Settings and nothing is sent.
+
+1. In the project folder on your computer, run `node scripts/push-keys.mjs`. It makes a key pair and a shared secret, and prints the next steps with your values filled in. Keep the output to yourself: whoever has the private key can send notifications as Crema Club. Keep the same keys for good, too: with new keys, everyone has to turn notifications on again.
+2. In Vercel, add `NEXT_PUBLIC_VAPID_PUBLIC_KEY` with the public key, then redeploy.
+3. Give the push function its keys, with an email address push services can contact you at:
+
+   ```bash
+   npx supabase secrets set VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… VAPID_SUBJECT=mailto:hello@your-domain.pl PUSH_WEBHOOK_SECRET=…
+   ```
+
+   Or add them on the [Edge Function Secrets page](https://supabase.com/dashboard/project/_/functions/secrets).
+4. Deploy the function (after `npx supabase login` and `npx supabase link` from step 1):
+
+   ```bash
+   npx supabase functions deploy push --no-verify-jwt
+   ```
+
+   The function doesn't take sign-in tokens; it only accepts calls that carry the shared secret, which only your database has.
+5. Tell the database where the function is. In **SQL Editor**, with your project ref and the same secret:
+
+   ```sql
+   select vault.create_secret('https://<your-project-ref>.supabase.co', 'project_url');
+   select vault.create_secret('<the secret>', 'push_webhook_secret');
+   ```
+6. Check it: on your phone, turn on **Settings > Notifications on this device**, then follow yourself from a second account. If nothing arrives, look at **Edge Functions > push > Logs**, and run `select status_code, content from net._http_response order by created desc limit 5;` in SQL Editor.
+
+The daily reminder job runs every hour, on the hour, and reaches the people whose chosen hour it is on their own clock. Migration 5 schedules it with pg_cron; you can see it under **Integrations > Cron**. Café discounts are sent only to people who turn them on, because they count as marketing.
+
+## 8. Finish the legal pages
 
 The privacy policy (`/privacy`) and terms of use (`/terms`) are written in English and Polish for a small app run from Poland. They are a starting template, not legal advice. Have them checked before launch, especially if you run Crema Club as a business.
 
@@ -84,7 +116,7 @@ The privacy policy (`/privacy`) and terms of use (`/terms`) are written in Engli
 3. Accept the data processing terms of your providers: [Supabase DPA](https://supabase.com/legal/dpa), [Vercel DPA](https://vercel.com/legal/dpa), and Google's Maps Platform data processing terms in the Cloud console.
 4. The Map tab loads Google Maps as soon as it opens. Some EU data protection authorities expect people to agree before a third-party map loads. If you want to be strict, the map can be switched to load only after a tap.
 
-## 8. Make yourself a moderator
+## 9. Make yourself a moderator
 
 Sign up on the live site, then run this in Supabase's **SQL Editor** with your username:
 
@@ -94,7 +126,7 @@ update public.profiles set is_moderator = true where username = 'your.username';
 
 The moderation page then appears on your profile. Café verification requests, reports, hidden content and the weekly challenge are managed there. To verify a café, look its tax ID up in the [VAT White List](https://wykazpodatnikowvat.mf.gov.pl/) or the REGON search (both linked on each request) and check that the name and address match the café. Small cafés that don't pay VAT only show up in REGON.
 
-## 9. Check it works
+## 10. Check it works
 
 On the live address, on your phone:
 
@@ -103,5 +135,6 @@ On the live address, on your phone:
 3. Post a photo from the camera, and one from the gallery with coffee details.
 4. Open the Map tab and check the Google map with café pins.
 5. Sign in with Google in a private window.
-6. Make a second test account, download its data and delete it in **Settings**.
-7. Install the app: **Share > Add to Home Screen** on iPhone, or **Install app** in Chrome on Android.
+6. Install the app: **Share > Add to Home Screen** on iPhone, or **Install app** in Chrome on Android.
+7. In the installed app, turn on **Settings > Notifications on this device**. Make a second test account, follow your first account from it, and check that the notification arrives.
+8. Download the second account's data and delete it in **Settings**.

@@ -48,6 +48,8 @@ export default function NotificationsPage() {
 
   const text = (n: Notification) =>
     n.type === "like" ? t("nLike") : n.type === "comment" ? t("nComment") : n.type === "follow" ? t("nFollow") : t("nReview", { cafe: n.cafeName ?? "" });
+  // body holds the comment or review text; for a café discount it's the percentage
+  const quote = (n: Notification) => (n.type === "comment" || n.type === "review" ? n.body : null);
   const fromUs = (n: Notification) => n.type === "hidden" || n.type === "report" || n.type === "cafe";
   const cafeVerified = (n: Notification) => n.type === "cafe" && n.body === "verified";
   const href = (n: Notification) =>
@@ -96,7 +98,12 @@ export default function NotificationsPage() {
                 ) : (
                   <Avatar url={n.actorAvatar} size={40} />
                 )}
-                {fromUs(n) ? (
+                {n.type === "discount" ? (
+                  <p className="min-w-0 flex-1 text-[14px] leading-5">
+                    <span className="font-semibold">{n.cafeName}</span> {t("nDiscount", { n: n.body ?? "" })}
+                    <span className="ml-1 whitespace-nowrap text-[12px] text-ink-muted">· {ago(n.createdAt, locale)}</span>
+                  </p>
+                ) : fromUs(n) ? (
                   <p className="min-w-0 flex-1 text-[14px] leading-5">
                     <span className="font-semibold">{t("crema")}</span> {hiddenText(n)}
                     {n.type === "hidden" && <span className="block text-[12.5px] text-accent">{t("nHiddenHelp")}</span>}
@@ -106,7 +113,7 @@ export default function NotificationsPage() {
                 ) : (
                   <p className="min-w-0 flex-1 text-[14px] leading-5">
                     <span className="font-semibold">{n.actor}</span> {text(n)}
-                    {n.body && <span className="text-ink-muted"> {n.body}</span>}
+                    {quote(n) && <span className="text-ink-muted"> {quote(n)}</span>}
                     <span className="ml-1 whitespace-nowrap text-[12px] text-ink-muted">· {ago(n.createdAt, locale)}</span>
                   </p>
                 )}
