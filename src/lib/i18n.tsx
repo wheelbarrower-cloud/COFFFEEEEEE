@@ -108,7 +108,9 @@ const dict = {
     published: "Published",
     noMedia: "Take a photo or pick one from your gallery first.",
     videoTooLong: "Videos can be up to 60 seconds.",
-    videoTooBig: "Videos can be up to 50 MB.",
+    videoTooBig: "Videos can be up to 1 GB.",
+    videoUnsupported: "This video can't be posted from this device. Try a shorter clip or another video.",
+    preparingVideo: "Preparing video… {pct}%",
     needsBackend: "Posting needs accounts, which aren't connected yet.",
     // feed + safety
     more: "More",
@@ -397,7 +399,9 @@ const dict = {
     published: "Opublikowano",
     noMedia: "Najpierw zrób zdjęcie albo wybierz je z galerii.",
     videoTooLong: "Wideo może mieć do 60 sekund.",
-    videoTooBig: "Wideo może mieć do 50 MB.",
+    videoTooBig: "Wideo może mieć do 1 GB.",
+    videoUnsupported: "Tego wideo nie da się opublikować z tego urządzenia. Spróbuj krótszego klipu albo innego wideo.",
+    preparingVideo: "Przygotowuję wideo… {pct}%",
     needsBackend: "Publikowanie wymaga kont, które nie są jeszcze podłączone.",
     // feed + safety
     more: "Więcej",

@@ -12,7 +12,9 @@
     "test:e2e": "playwright test --project=backend"
   },
   "dependencies": {
+    "@mediabunny/aac-encoder": "^1.66.8",
     "@supabase/supabase-js": "^2.120.1",
+    "mediabunny": "^1.66.8",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"

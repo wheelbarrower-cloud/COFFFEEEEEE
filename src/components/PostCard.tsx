@@ -60,13 +60,26 @@ function RailButton({
 function Media({ post }: { post: FeedPost }) {
   const ref = useRef<HTMLVideoElement>(null);
 
-  // play videos only while they are on screen
+  // play videos only while they are on screen, and start loading the next one a screen early
   useEffect(() => {
     const v = ref.current;
     if (!v) return;
-    const io = new IntersectionObserver(([e]) => (e.isIntersecting ? v.play().catch(() => {}) : v.pause()), { threshold: 0.6 });
-    io.observe(v);
-    return () => io.disconnect();
+    const root = v.closest<HTMLElement>("[data-scroll-root]");
+    const onScreen = new IntersectionObserver(([e]) => (e.isIntersecting ? v.play().catch(() => {}) : v.pause()), { root, threshold: 0.6 });
+    const nearby = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        v.preload = "auto";
+        nearby.disconnect();
+      },
+      { root, rootMargin: "100% 0px" },
+    );
+    onScreen.observe(v);
+    nearby.observe(v);
+    return () => {
+      onScreen.disconnect();
+      nearby.disconnect();
+    };
   }, []);
 
   if (post.mediaUrl && post.kind === "video")

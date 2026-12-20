@@ -11,7 +11,7 @@ Beta, ready to go live. Without any keys the app runs on built-in sample data, s
 | Feed | Endless vertical feed of photos and videos with likes, saves, comments, coffee details and community averages for the beans |
 | Map | Google map (or a placeholder without a key) with café pins, opening hours, discounts and reviews |
 | Camera | Latte art and Coffee & places modes, circle or grid guide, spirit level, filters, flash, front and back camera, gallery import with cropping |
-| New post | Caption, coffee details (beans, roaster, method, roast, origin), brew data, bean rating, café, weekly challenge |
+| New post | Caption, coffee details (beans, roaster, method, roast, origin), brew data, bean rating, café, weekly challenge; videos are converted to small MP4 files while you type |
 | Profile | Your posts, edit profile, café account, settings |
 | Welcome | Pick coffee topics and follow people after signing up |
 | Settings | Language, account, blocked people, who can comment, download my data, delete account, privacy policy and terms |
@@ -36,6 +36,8 @@ The camera needs HTTPS or `localhost`.
 ## Stack
 
 Next.js (App Router) with TypeScript and Tailwind CSS. The web app manifest is `src/app/manifest.ts` and the service worker is `public/sw.js`. Texts for both languages live in `src/lib/i18n.tsx`; sample content is in `src/lib/sample-data.ts`.
+
+Videos are converted in the browser before upload with [Mediabunny](https://mediabunny.dev) (`src/lib/video.ts`): H.264 at most 1280 px on the long side and about 2.5 Mb/s, 30 frames a second at most, AAC sound, and the index at the front of the file so playback starts before the download ends. A 19 MB phone clip becomes about 3 MB. Browsers that can't encode AAC load `@mediabunny/aac-encoder` (FFmpeg's AAC encoder in WebAssembly, LGPL) only when needed. If a phone can't convert a video, the original is uploaded when it's under 50 MB.
 
 ## Google Maps
 

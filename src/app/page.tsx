@@ -83,7 +83,7 @@ export default function FeedPage() {
     );
 
   return (
-    <div ref={ref} onScroll={onScroll} className="h-full snap-y snap-mandatory overflow-y-auto overscroll-contain">
+    <div ref={ref} onScroll={onScroll} data-scroll-root className="h-full snap-y snap-mandatory overflow-y-auto overscroll-contain">
       {items.map((i) => (
         <PostCard key={i.key} post={i.post} onRemoved={removePost} />
       ))}

@@ -12,7 +12,7 @@ import { useAuth } from "@/lib/auth";
 import { METHODS, ROASTS } from "@/lib/coffee";
 import { clearDraft, peekChallengeDraft, peekDraft, setChallengeDraft, type Draft } from "@/lib/draft";
 import { useI18n, type MessageKey } from "@/lib/i18n";
-import { MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS, compressImage, videoInfo } from "@/lib/media";
+import { VideoError, compressImage, prepareVideo, type PreparedVideo } from "@/lib/media";
 import type { Cafe } from "@/lib/sample-data";
 import { backendOn } from "@/lib/supabase";
 
@@ -40,6 +40,25 @@ export default function NewPostPage() {
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [enter, setEnter] = useState(false);
   const waiting = useRef(false);
+  // videos are converted in the background while the details are filled in; Publish waits for it
+  const video = useRef<Promise<PreparedVideo> | null>(null);
+  const [videoPct, setVideoPct] = useState<number | null>(() => (draft?.kind === "video" ? 0 : null));
+
+  useEffect(() => {
+    if (draft?.kind !== "video") return;
+    const abort = new AbortController();
+    const job = prepareVideo(draft.blob, { signal: abort.signal, onProgress: (p) => setVideoPct(Math.floor(p * 100)) });
+    video.current = job;
+    job.then(
+      () => setVideoPct(null),
+      (err) => {
+        if (abort.signal.aborted) return;
+        setVideoPct(null);
+        if (err instanceof VideoError) setMsg(err.key);
+      },
+    );
+    return () => abort.abort();
+  }, [draft]);
 
   useEffect(() => {
     if (backendOn && ready && !user) router.replace("/login");
@@ -82,19 +101,16 @@ export default function NewPostPage() {
       let media: Blob;
       let thumb: Blob;
       let duration: number | null = null;
+      let ext = "jpg";
       if (draft.kind === "video") {
-        if (draft.blob.size > MAX_VIDEO_BYTES) return setMsg("videoTooBig");
-        const info = await videoInfo(draft.blob);
-        if (info.duration > MAX_VIDEO_SECONDS + 0.5) return setMsg("videoTooLong");
-        media = draft.blob;
-        thumb = info.thumb;
-        duration = Math.round(info.duration * 10) / 10;
+        const ready = await (video.current ?? prepareVideo(draft.blob));
+        ({ media, thumb, ext } = ready);
+        duration = ready.duration;
       } else {
         const source = cropping && crop.current ? await cropImage(draft.blob, crop.current) : draft.blob;
         media = await compressImage(source, 1440, 0.85);
         thumb = await compressImage(source, 480, 0.75);
       }
-      const ext = draft.kind === "video" ? (draft.blob.type.includes("webm") ? "webm" : draft.blob.type.includes("quicktime") ? "mov" : "mp4") : "jpg";
       const [media_path, thumb_path] = await Promise.all([uploadMedia(user.id, media, ext), uploadMedia(user.id, thumb, "jpg")]);
       const cafe = cafes.find((c) => c.id === cafeId);
       await createPost({
@@ -122,7 +138,7 @@ export default function NewPostPage() {
       setChallengeDraft(null);
       router.push("/");
     } catch (err) {
-      setMsg(errorKey(err));
+      setMsg(err instanceof VideoError ? err.key : errorKey(err));
     } finally {
       setBusy(false);
     }
@@ -149,6 +165,21 @@ export default function NewPostPage() {
             ) : (
               // eslint-disable-next-line @next/next/no-img-element -- local preview
               <img src={preview} alt="" className="h-full w-full object-cover" />
+            )}
+            {videoPct !== null && (
+              <div
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={videoPct}
+                aria-label={t("preparingVideo", { pct: videoPct })}
+                className="absolute inset-x-3 bottom-3 rounded-[12px] bg-bg/90 px-3 py-2 text-ink backdrop-blur"
+              >
+                <p className="text-[12px] font-medium leading-4">{t("preparingVideo", { pct: videoPct })}</p>
+                <div className="mt-1.5 h-1 overflow-hidden rounded-full bg-line">
+                  <div className="h-full rounded-full bg-accent transition-[width]" style={{ width: `${videoPct}%` }} />
+                </div>
+              </div>
             )}
           </div>
         ) : (
@@ -273,7 +304,7 @@ export default function NewPostPage() {
           msg && <Notice>{t(msg)}</Notice>
         )}
         <Button type="submit" disabled={busy || !draft || !backendOn || !user} className="w-full">
-          {busy ? t("publishing") : t("publish")}
+          {busy ? (videoPct !== null ? t("preparingVideo", { pct: videoPct }) : t("publishing")) : t("publish")}
         </Button>
       </form>
     </>

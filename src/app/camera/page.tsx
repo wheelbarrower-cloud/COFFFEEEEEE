@@ -316,7 +316,7 @@ export default function CameraPage() {
           </>
         )}
       </div>
-      <input ref={fileRef} type="file" accept="image/*,video/mp4,video/quicktime,video/webm" hidden onChange={pickFile} />
+      <input ref={fileRef} type="file" accept="image/*,video/*" hidden onChange={pickFile} />
     </div>
   );
 }
