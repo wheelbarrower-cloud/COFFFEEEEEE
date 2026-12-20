@@ -406,14 +406,20 @@ export type OpenReport = {
   target_type: string;
   target_id: string;
   reason: string;
+  /** found by the automatic photo check, not filed by a person */
+  automatic: boolean;
+  note: string | null;
   created_at: string;
   preview?: string;
+  /** for posts: the picture, and whether the post is hidden right now */
+  thumb?: string;
+  hidden?: boolean;
 };
 
 export async function fetchOpenReports(): Promise<OpenReport[]> {
   const { data, error } = await sb()
     .from("reports")
-    .select("id, target_type, target_id, reason, created_at")
+    .select("id, target_type, target_id, reason, automatic, note, created_at")
     .eq("status", "open")
     .order("created_at", { ascending: true })
     .limit(100);
@@ -422,17 +428,21 @@ export async function fetchOpenReports(): Promise<OpenReport[]> {
   // attach a short preview of what was reported
   const byType = (t: string) => rows.filter((r) => r.target_type === t).map((r) => r.target_id);
   const [p, c, rv, pr] = await Promise.all([
-    byType("post").length ? sb().from("posts").select("id, title").in("id", byType("post")) : { data: [] },
+    byType("post").length ? sb().from("posts").select("id, title, kind, media_path, thumb_path, hidden").in("id", byType("post")) : { data: [] },
     byType("comment").length ? sb().from("comments").select("id, body").in("id", byType("comment")) : { data: [] },
     byType("review").length ? sb().from("reviews").select("id, body").in("id", byType("review")) : { data: [] },
     byType("profile").length ? sb().from("profiles").select("id, username").in("id", byType("profile")) : { data: [] },
   ]);
   const text = new Map<string, string>();
-  for (const x of (p.data ?? []) as { id: string; title: string }[]) text.set(x.id, x.title);
+  const posts = new Map<string, { thumb?: string; hidden: boolean }>();
+  for (const x of (p.data ?? []) as { id: string; title: string; kind: string; media_path: string; thumb_path: string | null; hidden: boolean }[]) {
+    text.set(x.id, x.title);
+    posts.set(x.id, { thumb: mediaUrl(x.thumb_path ?? (x.kind === "photo" ? x.media_path : null)), hidden: x.hidden });
+  }
   for (const x of (c.data ?? []) as { id: string; body: string }[]) text.set(x.id, x.body);
   for (const x of (rv.data ?? []) as { id: string; body: string }[]) text.set(x.id, x.body);
   for (const x of (pr.data ?? []) as { id: string; username: string }[]) text.set(x.id, "@" + x.username);
-  return rows.map((r) => ({ ...r, preview: text.get(r.target_id) }));
+  return rows.map((r) => ({ ...r, preview: text.get(r.target_id), ...(r.target_type === "post" ? posts.get(r.target_id) : {}) }));
 }
 
 export async function moderate(reportId: string, action: "hide" | "restore" | "dismiss") {

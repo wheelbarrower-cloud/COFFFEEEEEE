@@ -465,9 +465,12 @@
     // },
   },
 
-  // Edge Functions. "push" is called by the database with its own shared secret, not a user's sign-in.
+  // Edge Functions. The database calls "push" and "moderate" with a shared secret, not a user's sign-in.
   "functions": {
     "push": {
+      "verify_jwt": false
+    },
+    "moderate": {
       "verify_jwt": false
     }
   },

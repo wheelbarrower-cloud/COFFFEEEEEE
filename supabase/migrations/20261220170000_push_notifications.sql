@@ -2,8 +2,8 @@
 --
 -- When a notification is saved, the database asks the "push" Edge Function to send it to the
 -- recipient's phones. Once an hour it also asks for the daily "post your coffee" reminder.
--- The function's address and a shared secret live in Vault (see DEPLOY.md); until they're set,
--- nothing is sent and everything else works as before.
+-- The functions' address and a shared secret live in Vault (see DEPLOY.md, step 7); until they're
+-- set, nothing is sent and everything else works as before.
 
 create extension if not exists pg_net with schema extensions;
 -- as Supabase's Cron guide sets it up
@@ -97,29 +97,29 @@ create trigger cafes_discount_notify after insert or update of discount_pct, ver
   for each row execute function public.on_cafe_discount();
 
 -- ---------------------------------------------------------------------------
--- Calling the Edge Function
+-- Calling the Edge Functions (in the background: the database doesn't wait for them)
 -- ---------------------------------------------------------------------------
--- Vault secrets (set once per project, see DEPLOY.md):
---   project_url          https://<project-ref>.supabase.co
---   push_webhook_secret  the same random value as the function's PUSH_WEBHOOK_SECRET
-create or replace function public.push_send(payload jsonb) returns void
+-- Vault secrets (set once per project, see DEPLOY.md, step 7):
+--   project_url      https://<project-ref>.supabase.co
+--   function_secret  the same random value as the functions' FUNCTION_SECRET
+create or replace function public.call_function(fn text, payload jsonb) returns void
 language plpgsql
 security definer
 set search_path = public
 as $$
 declare
   url text := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url');
-  secret text := (select decrypted_secret from vault.decrypted_secrets where name = 'push_webhook_secret');
+  secret text := (select decrypted_secret from vault.decrypted_secrets where name = 'function_secret');
 begin
-  if url is null or secret is null then return; end if; -- push isn't set up on this project
+  if url is null or secret is null then return; end if; -- the functions aren't set up on this project
   perform net.http_post(
-    url := rtrim(url, '/') || '/functions/v1/push',
+    url := rtrim(url, '/') || '/functions/v1/' || fn,
     body := payload,
-    headers := jsonb_build_object('Content-Type', 'application/json', 'x-push-secret', secret)
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-function-secret', secret)
   );
 end;
 $$;
-revoke all on function public.push_send(jsonb) from public, anon, authenticated;
+revoke all on function public.call_function(text, jsonb) from public, anon, authenticated;
 
 create or replace function public.on_notification_push() returns trigger
 language plpgsql
@@ -134,7 +134,7 @@ begin
     where s.user_id = new.recipient_id
       and case when new.type = 'discount' then p.push_offers else p.push_activity end
   ) then
-    perform public.push_send(jsonb_build_object('notification', new.id));
+    perform public.call_function('push', jsonb_build_object('notification', new.id));
   end if;
   return new;
 end;
@@ -217,4 +217,4 @@ grant execute on function public.push_reminders() to service_role;
 grant execute on function public.push_forget(uuid[]) to service_role;
 
 -- The daily reminder: every hour, for the people whose chosen hour it is
-select cron.schedule('crema-daily-reminder', '0 * * * *', $$select public.push_send('{"reminders": true}'::jsonb)$$);
+select cron.schedule('crema-daily-reminder', '0 * * * *', $$select public.call_function('push', '{"reminders": true}'::jsonb)$$);

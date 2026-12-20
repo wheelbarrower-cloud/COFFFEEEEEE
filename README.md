@@ -59,6 +59,7 @@ What it covers:
 - **Posts:** photos from the camera or gallery (resized to 1440 px with a 480 px thumbnail before upload) and videos up to 60 seconds, converted in the browser to small MP4 files that start playing right away (see Stack), with a thumbnail from the first frame.
 - **Feed, likes, comments, saves, follows, café reviews** (one review per person per café).
 - **Safety:** report posts and profiles, block people (you stop seeing each other's posts, comments and reviews), automatic hiding after 3 reports from different people, a moderator page for open reports, and spam limits (10 posts an hour, 30 comments per 10 minutes, 10 reviews an hour, 20 reports an hour).
+- **Automatic photo checks:** each new post's picture (a photo, or a video's first frame) goes to Google Cloud Vision through the `moderate` Edge Function (`supabase/functions/moderate`). Likely nudity or violence is hidden at once and the author is told the automatic check did it; racy pictures and pictures where nothing looks like coffee stay up and wait on the moderation page, which shows the picture (blurred until tapped when it may be nudity or violence) and what Vision found. Moderators keep or hide; if the check can't run, the post stays up. Set up in [DEPLOY.md](DEPLOY.md), step 7.
 - **Access rules:** people can only change their own things. Hidden flags, moderator status and ownership can't be changed from the app.
 
 Extras:
@@ -95,7 +96,7 @@ These steps are for trying the backend from your computer. For the public launch
 
 With Docker installed: `npx supabase start` starts a local Supabase with the tables and sample cafés already in place, and prints the URL and publishable key to put in `.env.local`.
 
-For phone notifications on your computer, run `node scripts/push-keys.mjs --local` before `npx supabase start`. It writes the local function's keys to `supabase/functions/.env` (ignored by git) and prints the `NEXT_PUBLIC_VAPID_PUBLIC_KEY` line for `.env.local`. Notifications need a production build (`npm run build && npm start`), because the service worker only runs there.
+For phone notifications and photo checks on your computer, run `node scripts/function-keys.mjs --local` before `npx supabase start`. It writes the local functions' settings to `supabase/functions/.env` (ignored by git) and prints the `NEXT_PUBLIC_VAPID_PUBLIC_KEY` line for `.env.local`. Notifications need a production build (`npm run build && npm start`), because the service worker only runs there. Locally, photo checks go to the tests' stand-in for Google; to try the real Cloud Vision, put your key in `GOOGLE_VISION_API_KEY` and remove the `VISION_API_URL` line.
 
 ## Tests
 
@@ -103,7 +104,7 @@ GitHub runs these on every pull request and on every push to `main` (see [`.gith
 
 - **Lint and types:** `npm run lint` and `npm run typecheck`.
 - **Sample data:** a build without Supabase keys, checked with Playwright: every screen opens without errors, the feed keeps loading, onboarding, settings and the offline bar work.
-- **End to end:** a build pointed at a local Supabase, checked by test people who sign up, post photos and videos, like, comment, follow, block, report, review cafés, join the weekly challenge, use discounts, moderate, post offline, turn on phone notifications, download their data and delete their account. The tests also check the database to see that the app saved the right thing. For notifications, the test stands in for the phone and its push service, decrypts what the `push` function sends and checks its signature.
+- **End to end:** a build pointed at a local Supabase, checked by test people who sign up, post photos and videos, like, comment, follow, block, report, review cafés, join the weekly challenge, use discounts, moderate, post offline, turn on phone notifications, download their data and delete their account. The tests also check the database to see that the app saved the right thing. For notifications, the test stands in for the phone and its push service, decrypts what the `push` function sends and checks its signature. For photo checks, it stands in for Cloud Vision and checks what the `moderate` function sends and does with each answer.
 
 To run them on your computer (needs Docker for Supabase):
 
@@ -115,7 +116,7 @@ npm run build
 npm run test:sample
 
 # end to end
-export $(node scripts/push-keys.mjs --local)   # push keys for the local function, kept between runs
+export $(node scripts/function-keys.mjs --local)   # settings for the local functions, kept between runs
 npx supabase start
 npx supabase db reset             # the tests need a fresh database each run
 export NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321

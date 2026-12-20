@@ -64,12 +64,12 @@ const privacy: Record<Locale, LegalDoc> = {
         body: [
           [
             "To run your account and show your content in the app. This is needed to provide the service you signed up for (GDPR art. 6(1)(b)).",
-            "To keep Crema Club safe with spam limits, blocking, reports and moderation. This is our legitimate interest in a safe community (art. 6(1)(f)).",
+            "To keep Crema Club safe with spam limits, blocking, reports, automatic photo checks and moderation. This is our legitimate interest in a safe community (art. 6(1)(f)).",
             "To answer legal requests and meet our duties under EU law, such as the Digital Services Act (art. 6(1)(c)).",
             "To send emails you need, such as confirming your address or resetting your password (art. 6(1)(b)).",
             "To send the phone notifications you turned on, including café discounts only if you chose them (your consent, art. 6(1)(a)). You can turn any of them off in Settings at any time.",
           ],
-          "We don't sell your data and we don't use it for advertising. Content is hidden automatically when three different people report it, until a moderator reviews it. No other decisions about you are made automatically.",
+          "We don't sell your data and we don't use it for advertising. Two things happen automatically, and a moderator reviews both. Content is hidden when three different people report it. And when you post, a computer check of the picture (Google Cloud Vision) hides the post if it likely shows nudity or violence, or passes it to the moderators if it may be racy or doesn't seem to be about coffee. No other decisions about you are made automatically.",
         ],
       },
       {
@@ -80,7 +80,7 @@ const privacy: Record<Locale, LegalDoc> = {
           [
             "Supabase: database, sign-in and photo storage. Our project runs in the EU, in {supabaseRegion}.",
             "Vercel: hosts the website and may process your IP address while serving pages.",
-            "Google: the Map tab loads Google Maps, so Google receives your IP address and how you use the map. If you choose Continue with Google, Google confirms your identity to us.",
+            "Google: the Map tab loads Google Maps, so Google receives your IP address and how you use the map. If you choose Continue with Google, Google confirms your identity to us. Google Cloud Vision checks the picture of each new post (a small copy of the photo, or a video's first frame); Google processes it in memory and doesn't keep it or use it to train its models.",
             "{emailProvider}: sends account emails, such as the sign-up confirmation.",
             "Your browser's push service, if you turn on notifications: Google for Chrome and Android, Apple for Safari, iPhone and iPad, Mozilla for Firefox, Microsoft for Edge. It delivers notifications to your device. They're encrypted, so it can't read them; it sees only when one is sent and to which device.",
           ],
@@ -170,12 +170,12 @@ const privacy: Record<Locale, LegalDoc> = {
         body: [
           [
             "Prowadzenie konta i wyświetlanie Twoich treści w aplikacji. To niezbędne do świadczenia usługi, z której korzystasz (art. 6 ust. 1 lit. b RODO).",
-            "Bezpieczeństwo Crema Club: limity antyspamowe, blokowanie, zgłoszenia i moderacja. To nasz prawnie uzasadniony interes w bezpiecznej społeczności (art. 6 ust. 1 lit. f RODO).",
+            "Bezpieczeństwo Crema Club: limity antyspamowe, blokowanie, zgłoszenia, automatyczna kontrola zdjęć i moderacja. To nasz prawnie uzasadniony interes w bezpiecznej społeczności (art. 6 ust. 1 lit. f RODO).",
             "Odpowiadanie na żądania organów i wypełnianie obowiązków wynikających z prawa UE, np. aktu o usługach cyfrowych (art. 6 ust. 1 lit. c RODO).",
             "Wysyłanie niezbędnych e-maili, np. potwierdzenia adresu lub resetu hasła (art. 6 ust. 1 lit. b RODO).",
             "Wysyłanie powiadomień na telefon, które włączysz, w tym zniżek kawiarni tylko wtedy, gdy je wybierzesz (Twoja zgoda, art. 6 ust. 1 lit. a RODO). Każde z nich wyłączysz w dowolnej chwili w Ustawieniach.",
           ],
-          "Nie sprzedajemy Twoich danych i nie używamy ich do reklam. Treść zgłoszona przez trzy różne osoby jest automatycznie ukrywana do czasu sprawdzenia przez moderatora. Żadne inne decyzje dotyczące Ciebie nie są podejmowane automatycznie.",
+          "Nie sprzedajemy Twoich danych i nie używamy ich do reklam. Dwie rzeczy dzieją się automatycznie i obie sprawdza moderator. Treść zgłoszona przez trzy różne osoby zostaje ukryta. A gdy publikujesz post, komputer sprawdza jego zdjęcie (Google Cloud Vision): jeśli zdjęcie prawdopodobnie pokazuje nagość lub przemoc, post zostaje ukryty; jeśli może być wyzywające lub nie wygląda na związane z kawą, post trafia do moderatorów. Żadne inne decyzje dotyczące Ciebie nie są podejmowane automatycznie.",
         ],
       },
       {
@@ -186,7 +186,7 @@ const privacy: Record<Locale, LegalDoc> = {
           [
             "Supabase: baza danych, logowanie i przechowywanie zdjęć. Nasz projekt działa w UE, w lokalizacji {supabaseRegion}.",
             "Vercel: hosting strony. Może przetwarzać Twój adres IP podczas wyświetlania stron.",
-            "Google: zakładka Mapa wczytuje Mapy Google, więc Google otrzymuje Twój adres IP i informacje o korzystaniu z mapy. Jeśli wybierzesz Kontynuuj z Google, Google potwierdza nam Twoją tożsamość.",
+            "Google: zakładka Mapa wczytuje Mapy Google, więc Google otrzymuje Twój adres IP i informacje o korzystaniu z mapy. Jeśli wybierzesz Kontynuuj z Google, Google potwierdza nam Twoją tożsamość. Google Cloud Vision sprawdza zdjęcie każdego nowego posta (małą kopię zdjęcia albo pierwszą klatkę filmu); Google przetwarza je w pamięci, nie przechowuje go i nie używa do trenowania swoich modeli.",
             "{emailProvider}: wysyła e-maile dotyczące konta, np. potwierdzenie rejestracji.",
             "Usługa push Twojej przeglądarki, jeśli włączysz powiadomienia: Google dla Chrome i Androida, Apple dla Safari, iPhone'a i iPada, Mozilla dla Firefoksa, Microsoft dla Edge. Dostarcza powiadomienia na Twoje urządzenie. Są zaszyfrowane, więc nie może ich odczytać; widzi tylko, kiedy i do którego urządzenia zostały wysłane.",
           ],
@@ -290,6 +290,7 @@ const terms: Record<Locale, LegalDoc> = {
         h: "Reports, moderation and appeals",
         body: [
           "Anyone signed in can report a post, comment, review or profile with the Report option. When three different people report the same content, it's hidden automatically until a moderator reviews it. Moderators are people on our team, and they decide whether to hide the content or keep it up.",
+          "We also check the picture of every new post automatically. If it likely shows nudity or violence, the post is hidden at once until a moderator looks at it. If it may be racy or doesn't seem to be about coffee, it stays up while a moderator looks at it. When the automatic check hides your post, your notification says so.",
           "When we hide something you posted, we tell you why in your notifications. When we decide on something you reported, we tell you what we decided.",
           "If you think we got it wrong, write to {email} within 6 months with a link to the content and why you disagree. A person will review it and answer, usually within 14 days. If you keep breaking the rules, we may suspend or close your account. When content suggests a threat to someone's life or safety, we inform the authorities.",
         ],
@@ -403,6 +404,7 @@ const terms: Record<Locale, LegalDoc> = {
         h: "Zgłoszenia, moderacja i odwołania",
         body: [
           "Każda zalogowana osoba może zgłosić post, komentarz, recenzję lub profil opcją Zgłoś. Gdy tę samą treść zgłoszą trzy różne osoby, zostaje automatycznie ukryta do czasu sprawdzenia przez moderatora. Moderatorzy to osoby z naszego zespołu. Decydują, czy treść ukryć, czy ją pozostawić.",
+          "Zdjęcie każdego nowego posta sprawdzamy też automatycznie. Jeśli prawdopodobnie pokazuje nagość lub przemoc, post zostaje od razu ukryty do czasu sprawdzenia przez moderatora. Jeśli może być wyzywające lub nie wygląda na związane z kawą, post pozostaje widoczny, a sprawdza go moderator. Gdy automatyczna kontrola ukryje Twój post, powiadomienie Ci o tym powie.",
           "Gdy ukryjemy Twoją treść, w powiadomieniach wyjaśnimy dlaczego. Gdy rozpatrzymy Twoje zgłoszenie, poinformujemy Cię o decyzji.",
           "Jeśli uważasz, że się pomyliliśmy, napisz na {email} w ciągu 6 miesięcy. Podaj link do treści i powód. Sprawę sprawdzi człowiek, a odpowiedź otrzymasz zwykle w ciągu 14 dni. Za powtarzające się naruszenia możemy zawiesić lub zamknąć konto. Jeśli treść wskazuje na zagrożenie czyjegoś życia lub bezpieczeństwa, informujemy odpowiednie organy.",
         ],

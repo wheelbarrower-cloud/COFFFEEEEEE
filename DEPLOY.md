@@ -13,6 +13,7 @@ Keys and passwords go only into Vercel's environment settings, Supabase's secret
    3. `supabase/migrations/20261220150000_brew_settings_privacy.sql`
    4. `supabase/migrations/20261220160000_cafe_verification.sql`
    5. `supabase/migrations/20261220170000_push_notifications.sql` (it turns on the pg_net and pg_cron extensions, which every Supabase project has)
+   6. `supabase/migrations/20261220180000_photo_checks.sql`
 
    Or with the command line: `npx supabase login`, then `npx supabase link --project-ref <your-project-ref>`, then `npx supabase db push`.
 
@@ -77,35 +78,49 @@ Sign-up confirmation links and Google sign-in only return to addresses on this l
    - API restrictions: **Maps JavaScript API** only.
 3. Put the key in Vercel as `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` and redeploy. Without a key, the Map tab shows the placeholder map.
 
-## 7. Turn on phone notifications
+## 7. Turn on phone notifications and photo checks
 
-People can get likes, comments, follows, café discounts and a daily reminder on their phone, even when the app is closed. This works in Chrome, Edge and Firefox on Android and computers, and on iPhone and iPad (iOS 16.4 or later) after **Add to Home Screen**. Until you finish these steps, the Notifications section stays hidden in Settings and nothing is sent.
+Two background jobs run as Supabase Edge Functions, and the database starts them:
 
-1. In the project folder on your computer, run `node scripts/push-keys.mjs`. It makes a key pair and a shared secret, and prints the next steps with your values filled in. Keep the output to yourself: whoever has the private key can send notifications as Crema Club. Keep the same keys for good, too: with new keys, everyone has to turn notifications on again.
+- `push` sends phone notifications: likes, comments, follows, discounts from cafés people follow (only for those who turn them on, because they count as marketing) and a daily reminder. This works in Chrome, Edge and Firefox on Android and computers, and on iPhone and iPad (iOS 16.4 or later) after **Add to Home Screen**.
+- `moderate` checks the picture of every new post (a photo, or a video's first frame) with Google Cloud Vision. When nudity or violence is likely, the post is hidden at once and its author is told that the automatic check did it. When a picture may be racy or nothing in it looks like coffee, the post stays up and waits on the moderation page. A moderator has the last word either way. If the check can't run, the post stays up.
+
+Until you finish these steps, the Notifications section stays hidden in Settings and posts aren't checked; everything else works.
+
+1. In the project folder on your computer, run `node scripts/function-keys.mjs`. It makes the notification keys and a secret that only the database and the functions share, and prints steps 2, 4, 5 and 6 with your values filled in. Keep the output to yourself: whoever has the private key can send notifications as Crema Club. Keep the same keys for good, too: with new keys, everyone has to turn notifications on again.
 2. In Vercel, add `NEXT_PUBLIC_VAPID_PUBLIC_KEY` with the public key, then redeploy.
-3. Give the push function its keys, with an email address push services can contact you at:
+3. Make the Cloud Vision key, in the Google Cloud project from step 5:
+   1. **APIs & Services > Library**: enable **Cloud Vision API**.
+   2. **APIs & Services > Credentials**: create an API key. Under API restrictions choose **Cloud Vision API** only. Leave application restrictions at None: the key stays on Supabase's servers, never in the app.
+   3. Each check counts as one label detection (SafeSearch comes free with it). The first 1,000 a month are free, then it's about $1.50 per 1,000 posts; see the [Cloud Vision pricing](https://cloud.google.com/vision/pricing). The budget alert from step 6 covers it.
+   4. Google processes the pictures in memory, doesn't store them and doesn't use them to train its models ([Vision data usage](https://docs.cloud.google.com/vision/docs/data-usage)). The function uses Google's EU endpoint.
+4. Give the functions their secrets, with an email address push services can contact you at:
 
    ```bash
-   npx supabase secrets set VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… VAPID_SUBJECT=mailto:hello@your-domain.pl PUSH_WEBHOOK_SECRET=…
+   npx supabase secrets set FUNCTION_SECRET=… VAPID_PUBLIC_KEY=… VAPID_PRIVATE_KEY=… VAPID_SUBJECT=mailto:hello@your-domain.pl GOOGLE_VISION_API_KEY=…
    ```
 
    Or add them on the [Edge Function Secrets page](https://supabase.com/dashboard/project/_/functions/secrets).
-4. Deploy the function (after `npx supabase login` and `npx supabase link` from step 1):
+5. Deploy the functions (after `npx supabase login` and `npx supabase link` from step 1):
 
    ```bash
    npx supabase functions deploy push --no-verify-jwt
+   npx supabase functions deploy moderate --no-verify-jwt
    ```
 
-   The function doesn't take sign-in tokens; it only accepts calls that carry the shared secret, which only your database has.
-5. Tell the database where the function is. In **SQL Editor**, with your project ref and the same secret:
+   They don't take sign-in tokens; they only accept calls that carry the shared secret, which only your database has.
+6. Tell the database where the functions are. In **SQL Editor**, with your project ref and the same secret:
 
    ```sql
    select vault.create_secret('https://<your-project-ref>.supabase.co', 'project_url');
-   select vault.create_secret('<the secret>', 'push_webhook_secret');
+   select vault.create_secret('<the secret>', 'function_secret');
    ```
-6. Check it: on your phone, turn on **Settings > Notifications on this device**, then follow yourself from a second account. If nothing arrives, look at **Edge Functions > push > Logs**, and run `select status_code, content from net._http_response order by created desc limit 5;` in SQL Editor.
+7. Check it:
+   - Notifications: on your phone, turn on **Settings > Notifications on this device**, then follow yourself from a second account.
+   - Photo checks: post a photo of something that isn't coffee. It should appear on the moderation page as **Automatic check · Not about coffee**; choose **Keep** or **Hide**.
+   - If something doesn't arrive, look at **Edge Functions > push** or **moderate > Logs**, and run `select status_code, content from net._http_response order by created desc limit 5;` in SQL Editor.
 
-The daily reminder job runs every hour, on the hour, and reaches the people whose chosen hour it is on their own clock. Migration 5 schedules it with pg_cron; you can see it under **Integrations > Cron**. Café discounts are sent only to people who turn them on, because they count as marketing.
+The daily reminder job runs every hour, on the hour, and reaches the people whose chosen hour it is on their own clock. Migration 5 schedules it with pg_cron; you can see it under **Integrations > Cron**.
 
 ## 8. Finish the legal pages
 
@@ -124,7 +139,7 @@ Sign up on the live site, then run this in Supabase's **SQL Editor** with your u
 update public.profiles set is_moderator = true where username = 'your.username';
 ```
 
-The moderation page then appears on your profile. Café verification requests, reports, hidden content and the weekly challenge are managed there. To verify a café, look its tax ID up in the [VAT White List](https://wykazpodatnikowvat.mf.gov.pl/) or the REGON search (both linked on each request) and check that the name and address match the café. Small cafés that don't pay VAT only show up in REGON.
+The moderation page then appears on your profile. Café verification requests, reports, the photo check's findings, hidden content and the weekly challenge are managed there. To verify a café, look its tax ID up in the [VAT White List](https://wykazpodatnikowvat.mf.gov.pl/) or the REGON search (both linked on each request) and check that the name and address match the café. Small cafés that don't pay VAT only show up in REGON.
 
 ## 10. Check it works
 

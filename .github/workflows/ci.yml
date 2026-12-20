@@ -52,8 +52,8 @@ jobs:
         with:
           version: latest
       - run: npm ci
-      - name: Make throwaway push notification keys for this run
-        run: node scripts/push-keys.mjs --local --github-env
+      - name: Make throwaway keys for the background functions in this run
+        run: node scripts/function-keys.mjs --local --github-env
       - name: Start Supabase (database, auth, storage, functions)
         run: supabase start -x realtime,imgproxy,postgres-meta,studio,logflare,vector,supavisor
       - name: Use the local Supabase keys for the build and the tests

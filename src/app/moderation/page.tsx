@@ -24,8 +24,18 @@ const VAT_LIST = "https://wykazpodatnikowvat.mf.gov.pl/";
 const REGON = "https://stat.gov.pl/projekty-unijne-w-statystyce/sisp/wyszukiwarka-regon/";
 const sectionTitle = "font-display px-5 pb-2 pt-1 text-[18px] font-semibold leading-6";
 
+const REASONS: Record<string, MessageKey> = {
+  spam: "reasonSpam",
+  harassment: "reasonHarassment",
+  nudity: "reasonNudity",
+  violence: "reasonViolence",
+  not_coffee: "reasonNotCoffee",
+  other: "reasonOther",
+};
+const TARGETS: Record<string, MessageKey> = { post: "targetPost", comment: "targetComment", review: "targetReview", profile: "targetProfile" };
+
 export default function ModerationPage() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const { profile } = useAuth();
   const [reports, setReports] = useState<OpenReport[] | null>(null);
 
@@ -53,22 +63,7 @@ export default function ModerationPage() {
         {reports === null && <li className="text-[13px] text-ink-muted">{t("loading")}</li>}
         {reports?.length === 0 && <Notice>{t("noReports")}</Notice>}
         {reports?.map((r) => (
-          <li key={r.id} className="rounded-[18px] border border-line bg-surface p-4">
-            <p className="text-[12px] text-ink-muted">
-              {r.target_type} · {r.reason} · {new Date(r.created_at).toLocaleString(locale)}
-            </p>
-            <p className="mt-1 line-clamp-3 text-[15px]">{r.preview ?? r.target_id}</p>
-            <div className="mt-3 flex gap-2">
-              {r.target_type !== "profile" && (
-                <Button className="!px-4 !py-2 !text-[13px]" onClick={() => moderate(r.id, "hide").then(load)}>
-                  {t("hide")}
-                </Button>
-              )}
-              <Button variant="secondary" className="!px-4 !py-2 !text-[13px]" onClick={() => moderate(r.id, "dismiss").then(load)}>
-                {t("restore")}
-              </Button>
-            </div>
-          </li>
+          <ReportItem key={r.id} report={r} onDone={load} />
         ))}
       </ul>
       <ChallengeForm />
@@ -225,5 +220,82 @@ function ChallengeForm() {
       {msg && <Notice>{msg}</Notice>}
       <Button type="submit">{t("createChallenge")}</Button>
     </form>
+  );
+}
+
+/** One report or automatic finding. Pictures that may show nudity or violence stay blurred until tapped. */
+function ReportItem({ report: r, onDone }: { report: OpenReport; onDone: () => void }) {
+  const { t, locale } = useI18n();
+  const [shown, setShown] = useState(r.reason !== "nudity" && r.reason !== "violence");
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  async function decide(action: "hide" | "dismiss") {
+    setBusy(true);
+    setFailed(false);
+    try {
+      await moderate(r.id, action);
+      onDone();
+    } catch {
+      setFailed(true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <li className="rounded-[18px] border border-line bg-surface p-4">
+      <div className="flex gap-3">
+        {r.thumb && (
+          <button
+            type="button"
+            onClick={() => setShown(true)}
+            disabled={shown}
+            className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-[12px] bg-surface-strong"
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element -- picture from Supabase storage */}
+            <img src={r.thumb} alt={shown ? t("reportedPicture") : ""} className={`h-full w-full object-cover ${shown ? "" : "scale-110 blur-lg"}`} />
+            {!shown && (
+              <span className="absolute inset-0 grid place-items-center bg-ink/45 px-1 text-center text-[11px] font-semibold leading-[13px] text-on-accent">
+                {t("showPicture")}
+              </span>
+            )}
+          </button>
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="text-[12px] text-ink-muted">
+            {r.automatic ? t("autoCheck") : t(TARGETS[r.target_type] ?? "targetPost")} · {t(REASONS[r.reason] ?? "reasonOther")} ·{" "}
+            {new Date(r.created_at).toLocaleString(locale)}
+          </p>
+          <p className="mt-1 line-clamp-3 text-[15px]">{r.preview ?? r.target_id}</p>
+          {r.hidden !== undefined && (
+            <p className={`mt-0.5 text-[12px] font-medium ${r.hidden ? "text-[#9b2f1c]" : "text-ink-muted"}`}>
+              {r.hidden ? t("hiddenNow") : t("visibleNow")}
+            </p>
+          )}
+        </div>
+      </div>
+      {r.note && <p className="mt-2 text-[12.5px] leading-[17px] text-ink-muted">{r.note}</p>}
+      {failed && (
+        <p role="alert" className="mt-2 text-[12.5px] text-[#9b2f1c]">
+          {t("errGeneric")}
+        </p>
+      )}
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {r.target_type !== "profile" && (
+          <Button className="!px-4 !py-2 !text-[13px]" disabled={busy} onClick={() => decide("hide")}>
+            {t("hide")}
+          </Button>
+        )}
+        <Button variant="secondary" className="!px-4 !py-2 !text-[13px]" disabled={busy} onClick={() => decide("dismiss")}>
+          {t("restore")}
+        </Button>
+        {r.target_type === "post" && (
+          <Link href={`/p/${r.target_id}`} className="ml-auto text-[13px] font-medium text-accent underline underline-offset-2">
+            {t("openPost")}
+          </Link>
+        )}
+      </div>
+    </li>
   );
 }

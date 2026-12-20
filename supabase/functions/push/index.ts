@@ -1,20 +1,18 @@
 // Sends phone push notifications (Web Push) for new notifications and the daily reminder.
-// Called only by the database (migration 20261220170000_push_notifications.sql), with a shared secret.
+// Called only by the database (migration 20261220170000_push_notifications.sql), with the shared secret.
 // No dependencies: Web Crypto does the encryption (RFC 8291) and the VAPID signature (RFC 8292).
 //
 // Secrets (supabase secrets set ...; locally in supabase/functions/.env):
-//   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY  from `node scripts/push-keys.mjs`
+//   VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY  from `node scripts/function-keys.mjs`
 //   VAPID_SUBJECT                        mailto: address push services can contact
-//   PUSH_WEBHOOK_SECRET                  same value as the "push_webhook_secret" Vault secret
+//   FUNCTION_SECRET                      same value as the "function_secret" Vault secret
 //   PUSH_EXTRA_HOSTS                     optional, comma-separated extra push hosts (tests)
 
-const env = (name: string) => Deno.env.get(name) ?? "";
-const SECRET = env("PUSH_WEBHOOK_SECRET");
+import { env, fromDatabase, rpc } from "../_shared/database.ts";
+
 const VAPID_PUBLIC = env("VAPID_PUBLIC_KEY");
 const VAPID_PRIVATE = env("VAPID_PRIVATE_KEY");
 const SUBJECT = env("VAPID_SUBJECT") || "mailto:hello@example.com";
-const SUPABASE_URL = env("SUPABASE_URL");
-const SERVICE_KEY = env("SUPABASE_SERVICE_ROLE_KEY") || Object.values(JSON.parse(env("SUPABASE_SECRET_KEYS") || "{}"))[0] || "";
 const EXTRA_HOSTS = env("PUSH_EXTRA_HOSTS").split(",").map((h) => h.trim()).filter(Boolean);
 // Push services of Chrome and Android (FCM), Firefox, Safari and iPhone, and Edge
 const PUSH_HOSTS = ["fcm.googleapis.com", "updates.push.services.mozilla.com", "web.push.apple.com", ".push.apple.com", ".notify.windows.com"];
@@ -35,6 +33,8 @@ const TEXT = {
     hiddenPost: "Your post was hidden after reports. Tap to see why.",
     hiddenComment: "Your comment was hidden after reports. Tap to see why.",
     hiddenReview: "Your review was hidden after reports. Tap to see why.",
+    hiddenAuto: "Our automatic check hid your post. Tap to see why.",
+    hiddenFound: "A moderator hid your post. Tap to see why.",
     report: "We reviewed your report. Tap to see what we decided.",
     verified: (cafe: string) => `${cafe} is verified. Your Crema Club discount now shows to everyone.`,
     rejected: (cafe: string) => `We couldn't verify ${cafe}. Tap to see why.`,
@@ -50,6 +50,8 @@ const TEXT = {
     hiddenPost: "Twój post został ukryty po zgłoszeniach. Dotknij, aby zobaczyć dlaczego.",
     hiddenComment: "Twój komentarz został ukryty po zgłoszeniach. Dotknij, aby zobaczyć dlaczego.",
     hiddenReview: "Twoja recenzja została ukryta po zgłoszeniach. Dotknij, aby zobaczyć dlaczego.",
+    hiddenAuto: "Nasza automatyczna kontrola ukryła Twój post. Dotknij, aby zobaczyć dlaczego.",
+    hiddenFound: "Moderator ukrył Twój post. Dotknij, aby zobaczyć dlaczego.",
     report: "Sprawdziliśmy Twoje zgłoszenie. Dotknij, aby zobaczyć decyzję.",
     verified: (cafe: string) => `${cafe} ma weryfikację. Twoja zniżka Crema Club jest teraz widoczna dla wszystkich.`,
     rejected: (cafe: string) => `Nie udało się zweryfikować ${cafe}. Dotknij, aby zobaczyć dlaczego.`,
@@ -92,8 +94,10 @@ function text(m: Message): Payload {
     case "review":
       return { title: "Crema Club", body: t.review(actor, cafe, body), url: `/cafe/${m.cafe}` };
     case "hidden": {
-      const what = body.split(":")[0];
-      const text = what === "comment" ? t.hiddenComment : what === "review" ? t.hiddenReview : t.hiddenPost;
+      // "<what>:<reason>", plus ":auto" (hidden by the photo check) or ":found" (flagged by it, hidden by a moderator)
+      const [what, , how] = body.split(":");
+      const text =
+        how === "auto" ? t.hiddenAuto : how === "found" ? t.hiddenFound : what === "comment" ? t.hiddenComment : what === "review" ? t.hiddenReview : t.hiddenPost;
       return { title: "Crema Club", body: text, url: "/notifications" };
     }
     case "report":
@@ -218,34 +222,9 @@ async function send(device: Device, payload: Payload): Promise<"sent" | "gone" |
   }
 }
 
-// ---------------------------------------------------------------------------
-// Database
-// ---------------------------------------------------------------------------
-async function rpc<T>(name: string, args: Record<string, unknown>): Promise<T> {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${name}`, {
-    method: "POST",
-    headers: {
-      apikey: SERVICE_KEY,
-      ...(SERVICE_KEY.startsWith("eyJ") ? { Authorization: `Bearer ${SERVICE_KEY}` } : {}),
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify(args),
-  });
-  const text = await res.text();
-  if (!res.ok) throw new Error(`${name}: ${res.status} ${text}`);
-  return (text ? JSON.parse(text) : null) as T;
-}
-
-function sameSecret(a: string, b: string) {
-  if (!a || a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("Method not allowed", { status: 405 });
-  if (!sameSecret(SECRET, req.headers.get("x-push-secret") ?? "")) return new Response("Forbidden", { status: 403 });
+  if (!fromDatabase(req)) return new Response("Forbidden", { status: 403 });
   if (!VAPID_PUBLIC || !VAPID_PRIVATE) return Response.json({ error: "VAPID keys are not set" }, { status: 500 });
 
   const input = (await req.json().catch(() => ({}))) as { notification?: string; reminders?: boolean };

@@ -9,7 +9,7 @@ import { backendOn } from "./supabase";
 
 const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY ?? "";
 
-/** Push needs the backend and the public key from `node scripts/push-keys.mjs`. */
+/** Push needs the backend and the public key from `node scripts/function-keys.mjs`. */
 export const pushConfigured = backendOn && VAPID_PUBLIC_KEY.length > 0;
 
 /**

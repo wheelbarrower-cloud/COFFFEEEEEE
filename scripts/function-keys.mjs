@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// Makes the keys for phone push notifications.
+// Makes the keys for Crema Club's background functions: "push" (phone notifications) and
+// "moderate" (automatic photo checks), and the secret the database sends them.
 //
-//   node scripts/push-keys.mjs            prints keys and the setup steps for your live project
-//   node scripts/push-keys.mjs --local    writes supabase/functions/.env for the local Supabase, or keeps
-//                                         the keys already there (add --github-env in CI to pass the public key on)
+//   node scripts/function-keys.mjs            prints keys and the setup steps for your live project
+//   node scripts/function-keys.mjs --local    writes supabase/functions/.env for the local Supabase, or keeps
+//                                             the keys already there (add --github-env in CI to pass the public key on)
 import { randomBytes, webcrypto } from "node:crypto";
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 
@@ -35,38 +36,43 @@ const kept = local ? localKeys() : null;
 const { publicKey, privateKey } = kept ?? (await newKeys());
 
 if (local) {
-  // matches the local Vault secret created by supabase/seed.sql
+  // FUNCTION_SECRET matches the local Vault secret created by supabase/seed-local.sql
   const lines = [
+    "FUNCTION_SECRET=local-function-secret",
     `VAPID_PUBLIC_KEY=${publicKey}`,
     `VAPID_PRIVATE_KEY=${privateKey}`,
     "VAPID_SUBJECT=mailto:dev@localhost.test",
-    "PUSH_WEBHOOK_SECRET=local-push-secret",
-    // the tests' stand-in push service runs on your computer
+    // the tests' stand-ins for the push service and for Google Cloud Vision run on your computer
     "PUSH_EXTRA_HOSTS=host.docker.internal",
+    "GOOGLE_VISION_API_KEY=local-vision-key",
+    "VISION_API_URL=http://host.docker.internal:54390/v1/images:annotate",
   ];
   writeFileSync(LOCAL_ENV, lines.join("\n") + "\n");
   if (args.includes("--github-env") && process.env.GITHUB_ENV) {
     appendFileSync(process.env.GITHUB_ENV, `NEXT_PUBLIC_VAPID_PUBLIC_KEY=${publicKey}\n`);
   }
-  if (!kept) console.error(`Wrote ${LOCAL_ENV}. If Supabase is running, restart it (npx supabase stop && npx supabase start) to load it.`);
-  // the one line on standard output, so you can: export $(node scripts/push-keys.mjs --local)
+  console.error(`Wrote ${LOCAL_ENV}. If Supabase is running, restart it (npx supabase stop && npx supabase start) to load it.`);
+  // the one line on standard output, so you can: export $(node scripts/function-keys.mjs --local)
   console.log(`NEXT_PUBLIC_VAPID_PUBLIC_KEY=${publicKey}`);
 } else {
   const secret = randomBytes(24).toString("base64url");
-  console.log(`Push notification keys for Crema Club (DEPLOY.md, step 7). Keep the private key and the secret
-out of chat and out of git, and keep these keys for good: with new keys, everyone has to turn notifications on again.
+  console.log(`Keys for Crema Club's background functions (DEPLOY.md, step 7). Keep the private key and the secret
+out of chat and out of git. Keep the notification keys for good: with new keys, everyone has to turn
+notifications on again.
 
 1. Vercel > Settings > Environment Variables, then redeploy:
    NEXT_PUBLIC_VAPID_PUBLIC_KEY=${publicKey}
 
-2. Edge Function secrets (replace the email with yours):
-   npx supabase secrets set VAPID_PUBLIC_KEY=${publicKey} VAPID_PRIVATE_KEY=${privateKey} VAPID_SUBJECT=mailto:you@example.com PUSH_WEBHOOK_SECRET=${secret}
+2. Function secrets (replace the email with yours, and add your Cloud Vision key, or leave it out
+   to skip the photo checks for now):
+   npx supabase secrets set FUNCTION_SECRET=${secret} VAPID_PUBLIC_KEY=${publicKey} VAPID_PRIVATE_KEY=${privateKey} VAPID_SUBJECT=mailto:you@example.com GOOGLE_VISION_API_KEY=<your Cloud Vision key>
 
-3. Deploy the function:
+3. Deploy the functions:
    npx supabase functions deploy push --no-verify-jwt
+   npx supabase functions deploy moderate --no-verify-jwt
 
 4. Supabase SQL Editor (replace <project-ref>):
    select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
-   select vault.create_secret('${secret}', 'push_webhook_secret');
+   select vault.create_secret('${secret}', 'function_secret');
 `);
 }

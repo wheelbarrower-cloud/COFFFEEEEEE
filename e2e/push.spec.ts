@@ -35,7 +35,7 @@ let marek: Page; // follows, likes and comments
 let postId = "";
 
 test.beforeAll(async () => {
-  expect(VAPID_KEY, "Build and test with NEXT_PUBLIC_VAPID_PUBLIC_KEY from `node scripts/push-keys.mjs --local` (README > Tests)").not.toBe("");
+  expect(VAPID_KEY, "Build and test with NEXT_PUBLIC_VAPID_PUBLIC_KEY from `node scripts/function-keys.mjs --local` (README > Tests)").not.toBe("");
   server = createServer((req, res) => {
     const chunks: Buffer[] = [];
     req.on("data", (c: Buffer) => chunks.push(c));
@@ -201,7 +201,7 @@ test("a new follower reaches her phone, encrypted and signed; others can't touch
   });
   expect(forged.status).toBeGreaterThanOrEqual(400);
   const calls: [string, unknown][] = [
-    ["push_send", { payload: { reminders: true } }],
+    ["call_function", { fn: "push", payload: { reminders: true } }],
     ["push_message", { notification: "00000000-0000-0000-0000-000000000000" }],
     ["push_reminders", {}],
     ["push_forget", { ids: [] }],
@@ -265,7 +265,7 @@ test("the daily reminder comes at her hour, on her clock, with her streak, unles
   let before = to(lenaPhone).length;
   await sql(
     `update profiles set push_reminder_hour = extract(hour from now() at time zone timezone)::int where id = '${id}';
-     select public.push_send('{"reminders": true}'::jsonb);`,
+     select public.call_function('push', '{"reminders": true}'::jsonb);`,
   );
   expect(await nextPush(lenaPhone, before)).toEqual({
     title: "Crema Club",
@@ -278,7 +278,7 @@ test("the daily reminder comes at her hour, on her clock, with her streak, unles
   // once she has posted today, the job leaves her alone
   await sql("insert into posts (author_id, kind, media_path, title) values ($1, 'photo', $2, 'Tuesday espresso')", [id, `${id}/tuesday.jpg`]);
   before = to(lenaPhone).length;
-  await sql(`select public.push_send('{"reminders": true}'::jsonb)`);
+  await sql(`select public.call_function('push', '{"reminders": true}'::jsonb)`);
   await staysQuiet(lenaPhone, before);
 });
 

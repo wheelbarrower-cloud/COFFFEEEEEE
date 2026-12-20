@@ -73,10 +73,20 @@ export default function NotificationsPage() {
       const reason = (n.body ?? "").split(":")[1] || "other";
       return t("nCafeRejected", { cafe, reason: t(`vr_${reason}` as MessageKey) });
     }
-    const [what, reason] = (n.body ?? "post:other").split(":");
+    // ":auto": hidden by the automatic photo check; ":found": flagged by it, then hidden by a moderator
+    const [what, reason, how] = (n.body ?? "post:other").split(":");
     // "report": the outcome of something this person reported
     if (n.type === "report") return t(reason === "hidden" ? "nReportHidden" : "nReportKept");
-    const key = what === "comment" ? "nHiddenComment" : what === "review" ? "nHiddenReview" : "nHiddenPost";
+    const key =
+      how === "auto"
+        ? "nHiddenPostAuto"
+        : how === "found"
+          ? "nHiddenPostFound"
+          : what === "comment"
+            ? "nHiddenComment"
+            : what === "review"
+              ? "nHiddenReview"
+              : "nHiddenPost";
     return t(key, { reason: t(REASONS[reason] ?? "reasonOther") });
   };
 
