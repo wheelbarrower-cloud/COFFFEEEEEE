@@ -1,4 +1,4 @@
-// Placeholder content until there is a backend. Swap for real data later.
+// Sample content, shown when the app runs without Supabase keys.
 
 type L = { en: string; pl: string };
 
@@ -85,7 +85,7 @@ const base: Post[] = [
   },
 ];
 
-// The feed repeats these posts without end (see FeedPage) until real data exists.
+// Without a backend, the feed repeats these posts without end (see FeedPage).
 export const posts: Post[] = base;
 
 export type Cafe = {

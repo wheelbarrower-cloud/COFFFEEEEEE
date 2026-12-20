@@ -197,7 +197,7 @@ const privacy: Record<Locale, LegalDoc> = {
         id: "retention",
         h: "Jak długo przechowujemy dane",
         body: [
-          "Przechowujemy dane, dopóki masz konto. Gdy usuniesz konto w Ustawieniach, od razu usuwamy Twój profil, posty, zdjęcia, komentarze, recenzje, polubienia, obserwowania i kawiarnię. Kopie w kopiach zapasowych dostawcy bazy danych są nadpisywane w ciągu {backupDays} dni. Logi serwera przechowujemy do {logDays} dni.",
+          "Przechowujemy dane, dopóki masz konto. Gdy usuniesz konto w Ustawieniach, od razu usuwamy Twój profil, posty, zdjęcia, komentarze, recenzje, polubienia, obserwowania i kawiarnię. Dane w kopiach zapasowych dostawcy bazy danych są nadpisywane w ciągu {backupDays} dni. Logi serwera przechowujemy do {logDays} dni.",
         ],
       },
       {
