@@ -4,17 +4,21 @@ A social app for coffee lovers, built as an installable web app (PWA): a vertica
 
 ## Status
 
-Beta, ready to go live. Without any keys the app runs on built-in sample data, so you can look around. Add Supabase keys to turn on accounts, posting and real data. To put it on the internet, follow [DEPLOY.md](DEPLOY.md).
+Beta, ready to go live. Without any keys the app runs as a demo in your browser: sign up or tap "Try the demo account" on the sign-in screen, then post from the camera or gallery, like, comment, save, follow and review cafés. Demo accounts and posts stay in that browser. Add Supabase keys to turn on real accounts and shared data. To put it on the internet, follow [DEPLOY.md](DEPLOY.md).
 
 | Screen | What it does |
 | --- | --- |
-| Feed | Endless vertical feed of photos and videos with likes, saves, comments, coffee details and community averages for the beans |
-| Map | Google map (or a placeholder without a key) with café pins, opening hours, discounts, verified badges and reviews |
+| Feed | Full-screen vertical feed of photos and videos with Following and For you tabs, likes, saves, comments, coffee details and community averages for the beans |
+| Map | Google map, or a drawn map of Kraków without a key, with photo pins, a café carousel, opening hours, discounts, verified badges and reviews |
+| Explore | Search for people, cafés and posts; before you type: your topics, the weekly challenge, cafés near you, people to follow and popular posts |
 | Camera | Latte art and Coffee & places modes, circle or grid guide, spirit level, filters, flash, front and back camera, gallery import with cropping |
 | New post | Caption, coffee details (beans, roaster, method, roast, origin), brew data, bean rating, café, weekly challenge; videos are converted to small MP4 files while you type |
-| Profile | Your posts, edit profile, café account and verification, settings |
+| Profile | Day streak and a month of cups, your posts and bean reviews, edit profile, café account and verification |
+| Notifications | Likes, comments, follows, reviews and café discounts, grouped into new, today and this week |
+| Saved | Bookmarked posts, filtered by photos, videos and bean reviews |
+| Challenge | The weekly challenge, a podium of the most-liked entries, every entry and past weeks |
 | Welcome | Pick coffee topics and follow people after signing up |
-| Settings | Language, account, phone notifications, blocked people, who can comment, download my data, delete account, privacy policy and terms |
+| Settings | Light, dark or automatic theme, language, account, phone notifications, blocked people, who can comment, download my data, delete account, photo credits, privacy policy and terms |
 
 Language switches between EN and PL and defaults to the browser's language.
 
@@ -35,7 +39,7 @@ The camera needs HTTPS or `localhost`.
 
 ## Stack
 
-Next.js (App Router) with TypeScript and Tailwind CSS. The web app manifest is `src/app/manifest.ts` and the service worker is `public/sw.js`. Texts for both languages live in `src/lib/i18n.tsx`; sample content is in `src/lib/sample-data.ts`.
+Next.js (App Router) with TypeScript and Tailwind CSS. The web app manifest is `src/app/manifest.ts` and the service worker is `public/sw.js`. Texts for both languages live in `src/lib/i18n.tsx`. `src/lib/api.ts` picks the backend: `src/lib/api-live.ts` talks to Supabase, and without keys `src/lib/demo/` answers the same calls from the browser's storage, with sample people, posts and cafés in `src/lib/demo/seed.ts`. The sample photos are from Flickr under CC BY 2.0; they are credited on the Photo credits screen (`/credits`) and in `public/sample/CREDITS.md`.
 
 Videos are converted in the browser before upload with [Mediabunny](https://mediabunny.dev) (`src/lib/video.ts`): H.264 at most 1280 px on the long side and about 2.5 Mb/s, 30 frames a second at most, AAC sound, and the index at the front of the file so playback starts before the download ends. A 19 MB phone clip becomes about 3 MB. Browsers that can't encode AAC load `@mediabunny/aac-encoder` (FFmpeg's AAC encoder in WebAssembly, LGPL) only when needed. If a phone can't convert a video, the original is uploaded when it's under 50 MB.
 
@@ -103,7 +107,7 @@ For phone notifications and photo checks on your computer, run `node scripts/fun
 GitHub runs these on every pull request and on every push to `main` (see [`.github/workflows/ci.yml`](.github/workflows/ci.yml)):
 
 - **Lint and types:** `npm run lint` and `npm run typecheck`.
-- **Sample data:** a build without Supabase keys, checked with Playwright: every screen opens without errors, the feed keeps loading, onboarding, settings and the offline bar work.
+- **Demo mode:** a build without Supabase keys, checked with Playwright: every screen opens without errors signed out and in the demo account, the feed keeps loading, and signing up, onboarding, posting from the gallery, likes and comments, language and theme, and the offline bar work.
 - **End to end:** a build pointed at a local Supabase, checked by test people who sign up, post photos and videos, like, comment, follow, block, report, review cafés, join the weekly challenge, use discounts, moderate, post offline, turn on phone notifications, download their data and delete their account. The tests also check the database to see that the app saved the right thing. For notifications, the test stands in for the phone and its push service, decrypts what the `push` function sends and checks its signature. For photo checks, it stands in for Cloud Vision and checks what the `moderate` function sends and does with each answer.
 
 To run them on your computer (needs Docker for Supabase):
@@ -111,7 +115,7 @@ To run them on your computer (needs Docker for Supabase):
 ```bash
 npx playwright install chromium   # once
 
-# sample data
+# demo mode
 npm run build
 npm run test:sample
 

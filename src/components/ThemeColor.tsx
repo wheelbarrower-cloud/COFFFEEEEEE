@@ -3,15 +3,26 @@
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
 
-const LIGHT = "#f6eedf";
-const DARK = "#1d0f08";
+/** Sent when Settings changes the theme. */
+export const THEME_CHANGED = "cupshot:theme";
 
-/** Dark phone status bar over the full-screen feed, post and camera; light everywhere else. */
+/** The phone's status bar matches the screen: dark over the feed, post and camera, the page colour elsewhere. */
 export function ThemeColor() {
   const pathname = usePathname();
   useEffect(() => {
-    const dark = pathname === "/" || pathname.startsWith("/p/") || pathname.startsWith("/camera");
-    for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.setAttribute("content", dark ? DARK : LIGHT);
+    const night = pathname === "/" || pathname.startsWith("/p/") || pathname.startsWith("/camera");
+    const apply = () => {
+      const color = night ? "#0d0806" : getComputedStyle(document.documentElement).getPropertyValue("--color-bg").trim() || "#faf6f0";
+      for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.setAttribute("content", color);
+    };
+    apply();
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    media.addEventListener("change", apply);
+    window.addEventListener(THEME_CHANGED, apply);
+    return () => {
+      media.removeEventListener("change", apply);
+      window.removeEventListener(THEME_CHANGED, apply);
+    };
   }, [pathname]);
   return null;
 }

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { errorKey, fetchMyCafe, saveMyCafe } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { CafeVerification } from "./CafeVerification";
+import * as I from "./Icons";
 import { Button, Field, Notice, inputCls, nextOnEnter } from "./ui";
 
 export function CafeForm({ ownerId }: { ownerId: string }) {
@@ -76,8 +77,8 @@ export function CafeForm({ ownerId }: { ownerId: string }) {
 
   return (
     <>
-      <form {...nextOnEnter} onSubmit={save} className="mx-5 mb-5 space-y-3 rounded-[20px] border border-line bg-surface/60 p-4">
-        <h2 className="font-display text-[18px] font-semibold leading-6">{t("yourCafe")}</h2>
+      <form {...nextOnEnter} onSubmit={save} className="mx-4 mb-4 space-y-3 rounded-card bg-card p-4 shadow-card">
+        <h2 className="font-display flex items-center gap-2 text-[19px] font-semibold leading-6"><I.Storefront weight="fill" className="text-crema" />{t("yourCafe")}</h2>
         <Field label={t("cafeName")} hint={verifiedAt ? t("renameWarning") : undefined}>
           <input required minLength={2} maxLength={60} value={v.name} onChange={set("name")} autoCapitalize="words" className={inputCls} />
         </Field>
@@ -98,7 +99,7 @@ export function CafeForm({ ownerId }: { ownerId: string }) {
             <input required inputMode="decimal" value={v.lng} onChange={set("lng")} className={inputCls} />
           </Field>
         </div>
-        <button type="button" onClick={locate} className="text-[13px] font-medium text-accent underline-offset-2 hover:underline">
+        <button type="button" onClick={locate} className="flex items-center gap-1.5 text-[13px] font-semibold text-crema underline-offset-2 hover:underline">
           {t("useLocation")}
         </button>
         <div className="grid grid-cols-2 gap-3">
@@ -116,7 +117,7 @@ export function CafeForm({ ownerId }: { ownerId: string }) {
           <input type="date" value={v.discount_until} onChange={set("discount_until")} className={inputCls} />
         </Field>
         <label className="flex items-center gap-3 text-[15px]">
-          <input type="checkbox" checked={v.specialty} onChange={set("specialty")} className="h-4 w-4 accent-[#5a2e1a]" />
+          <input type="checkbox" checked={v.specialty} onChange={set("specialty")} className="h-4 w-4 accent-[var(--color-crema)]" />
           {t("specialtyCoffee")}
         </label>
         {msg && <Notice>{msg}</Notice>}
@@ -127,7 +128,7 @@ export function CafeForm({ ownerId }: { ownerId: string }) {
       {id ? (
         <CafeVerification cafeId={id} verifiedAt={verifiedAt} />
       ) : (
-        <p className="mx-5 mb-5 text-[13px] text-ink-muted">{t("verifySaveFirst")}</p>
+        <p className="mx-5 mb-4 text-[13px] text-ink-muted">{t("verifySaveFirst")}</p>
       )}
     </>
   );

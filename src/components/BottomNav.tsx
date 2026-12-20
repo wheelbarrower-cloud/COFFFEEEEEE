@@ -2,9 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAuth } from "@/lib/auth";
 import { FEED_REFRESH } from "@/lib/feed-cache";
+import { haptic } from "@/lib/format";
 import { useI18n, type MessageKey } from "@/lib/i18n";
-import { BookmarkIcon, FeedIcon, MapIcon, PlusIcon, YouIcon } from "./Icons";
+import { mediaUrl } from "@/lib/supabase";
+import { Avatar } from "./Avatar";
+import * as I from "./Icons";
 
 /** Tapping the tab you're on goes back to the top, like in phone apps; on the feed's top it loads the newest posts. */
 function backToTop(e: React.MouseEvent, href: string) {
@@ -17,60 +21,89 @@ function backToTop(e: React.MouseEvent, href: string) {
   } else if (href === "/") window.dispatchEvent(new Event(FEED_REFRESH));
 }
 
-const left: { href: string; key: MessageKey; icon: React.ReactNode }[] = [
-  { href: "/", key: "feed", icon: <FeedIcon /> },
-  { href: "/map", key: "map", icon: <MapIcon /> },
+type Tab = { href: string; key: MessageKey; icon: (active: boolean) => React.ReactNode };
+
+const left: Tab[] = [
+  { href: "/", key: "feed", icon: (a) => <I.House weight={a ? "fill" : "regular"} /> },
+  { href: "/map", key: "map", icon: (a) => <I.MapTrifold weight={a ? "fill" : "regular"} /> },
 ];
-const right: { href: string; key: MessageKey; icon: React.ReactNode }[] = [
-  { href: "/saved", key: "saved", icon: <BookmarkIcon /> },
-  { href: "/profile", key: "you", icon: <YouIcon /> },
-];
+const saved: Tab = { href: "/saved", key: "saved", icon: (a) => <I.BookmarkSimple weight={a ? "fill" : "regular"} /> };
+
+// full-screen flows without the tab bar
+const HIDDEN = ["/welcome", "/login", "/camera", "/new"];
 
 export function BottomNav() {
   const pathname = usePathname();
-  // onboarding is a focused, full-screen flow
-  if (pathname.startsWith("/welcome")) return null;
+  if (HIDDEN.some((p) => pathname.startsWith(p))) return null;
   return <BottomNavView pathname={pathname} />;
 }
 
 /** The bar itself; also used as the static fallback before the current path is known. */
 export function BottomNavView({ pathname }: { pathname: string }) {
   const { t } = useI18n();
+  const { profile } = useAuth();
+  // over the feed and a post the bar turns dark, so the photos run edge to edge
+  const night = pathname === "/" || pathname.startsWith("/p/");
 
-  const item = (tab: (typeof left)[number]) => {
-    const active = tab.href === "/" ? pathname === "/" : pathname.startsWith(tab.href);
+  const link = (href: string, label: string, content: (active: boolean) => React.ReactNode) => {
+    const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
     return (
-      <li key={tab.href} className="flex-1">
+      <li key={href} className="flex-1">
         <Link
-          href={tab.href}
+          href={href}
+          transitionTypes={["tab"]}
           aria-current={active ? "page" : undefined}
-          onClick={active ? (e) => backToTop(e, tab.href) : undefined}
-          className={`flex flex-col items-center gap-0.5 py-1.5 text-[10.5px] font-medium leading-[14px] tracking-wide transition-opacity active:opacity-55 ${
-            active ? "text-accent" : "text-ink-muted"
+          onClick={(e) => {
+            haptic(6);
+            if (active) backToTop(e, href);
+          }}
+          className={`flex flex-col items-center gap-[3px] pb-1 pt-2 text-[10.5px] font-semibold leading-[13px] tracking-[0.01em] transition-colors active:opacity-60 ${
+            active ? (night ? "text-white" : "text-ink") : night ? "text-white/55" : "text-ink-muted"
           }`}
         >
-          {tab.icon}
-          {t(tab.key)}
+          <span className={`grid h-[26px] place-items-center text-[25px] ${active ? "pop" : ""}`}>{content(active)}</span>
+          {label}
         </Link>
       </li>
     );
   };
 
+  const youActive = pathname.startsWith("/profile");
+
   return (
-    <nav aria-label="Main" className="shrink-0 select-none border-t border-line/70 bg-bg/95 backdrop-blur pb-[env(safe-area-inset-bottom)]">
-      <ul className="flex items-center px-1">
-        {left.map(item)}
-        <li className="flex flex-1 justify-center">
+    <nav
+      aria-label="Main"
+      style={{ viewTransitionName: "tabbar" }}
+      className={`relative z-30 shrink-0 select-none pb-[max(env(safe-area-inset-bottom),6px)] transition-colors duration-300 ${
+        night ? "bg-night" : "glass border-t border-[var(--glass-line)]"
+      }`}
+    >
+      <ul className="flex items-end px-2">
+        {left.map((tab) => link(tab.href, t(tab.key), tab.icon))}
+        <li className="flex flex-1 justify-center pb-1.5">
           <Link
             href="/camera"
+            transitionTypes={["nav-forward"]}
+            onClick={() => haptic(10)}
             aria-label={t("newPost")}
             aria-current={pathname.startsWith("/camera") ? "page" : undefined}
-            className="grid h-10 w-10 place-items-center rounded-full bg-accent text-on-accent shadow-[0_6px_14px_-6px_rgba(90,46,26,0.7)] transition-transform active:scale-90"
+            className={`press grid h-[46px] w-[46px] place-items-center rounded-full border-[2.5px] ${night ? "border-white" : "border-ink"}`}
           >
-            <PlusIcon />
+            <span className={`grid h-[34px] w-[34px] place-items-center rounded-full text-[18px] ${night ? "bg-white text-night" : "bg-accent text-on-accent"}`}>
+              <I.Plus weight="bold" />
+            </span>
           </Link>
         </li>
-        {right.map(item)}
+        {link(saved.href, t(saved.key), saved.icon)}
+        {link("/profile", t("you"), (active) =>
+          profile ? (
+            <span className={`block rounded-full p-[1.5px] ${active ? (night ? "bg-white" : "bg-ink") : "bg-transparent"}`}>
+              <Avatar src={mediaUrl(profile.avatar_path)} name={profile.username} size={active ? 23 : 25} />
+            </span>
+          ) : (
+            <I.UserCircle weight={youActive ? "fill" : "regular"} />
+          ),
+        )}
       </ul>
     </nav>
   );

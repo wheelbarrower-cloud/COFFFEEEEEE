@@ -5,7 +5,6 @@ import { updateMyProfile } from "@/lib/api";
 import { AuthProvider, useAuth } from "@/lib/auth";
 import { I18nProvider, useI18n } from "@/lib/i18n";
 import { registerServiceWorker, syncPush } from "@/lib/push";
-import { SavedProvider } from "@/lib/saved";
 
 export function Providers({ children }: { children: React.ReactNode }) {
   useEffect(() => {
@@ -15,7 +14,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <I18nProvider>
       <AuthProvider>
         <AccountSync />
-        <SavedProvider>{children}</SavedProvider>
+        {children}
       </AuthProvider>
     </I18nProvider>
   );

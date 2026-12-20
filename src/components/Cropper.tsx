@@ -50,7 +50,7 @@ export function Cropper({ src, aspect, circle, onChange }: { src: string; aspect
     <div>
       <div
         ref={box}
-        className="relative w-full touch-none select-none overflow-hidden rounded-[20px] bg-accent"
+        className="relative w-full touch-none select-none overflow-hidden rounded-card bg-accent shadow-card"
         style={{ aspectRatio: String(aspect) }}
         onPointerDown={(e) => {
           (e.target as HTMLElement).setPointerCapture(e.pointerId);
@@ -74,8 +74,8 @@ export function Cropper({ src, aspect, circle, onChange }: { src: string; aspect
         )}
         {circle ? (
           <>
-            <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(circle closest-side, transparent 0 76%, rgba(43,22,13,0.5) 76.5%)" }} />
-            <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[76%] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-surface-strong" />
+            <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(circle closest-side, transparent 0 78%, rgb(13 8 6 / 0.55) 78.5%)" }} />
+            <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[78%] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/75" />
           </>
         ) : (
           <div aria-hidden className="pointer-events-none absolute inset-0 grid grid-cols-3 grid-rows-3">
@@ -86,9 +86,9 @@ export function Cropper({ src, aspect, circle, onChange }: { src: string; aspect
         )}
       </div>
       <p className="mt-2 text-center text-[12.5px] text-ink-muted">{t("cropHint")}</p>
-      <label className="mt-2 flex items-center gap-3 text-[13px]">
+      <label className="mt-2 flex items-center gap-3 px-1 text-[13px] font-semibold">
         {t("zoom")}
-        <input type="range" min={1} max={3} step={0.01} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} className="flex-1 accent-[#5a2e1a]" />
+        <input type="range" min={1} max={3} step={0.01} value={zoom} onChange={(e) => setZoom(Number(e.target.value))} className="flex-1 accent-[var(--color-crema)]" />
       </label>
     </div>
   );

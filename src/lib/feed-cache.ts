@@ -50,3 +50,18 @@ export function forgetFeed() {
 export function rememberPost(id: string, change: Partial<FeedPost>) {
   changes.set(id, { ...changes.get(id), ...change });
 }
+
+// The post you just tapped in a grid, so its screen can draw it at once (and the photo can grow
+// out of the thumbnail) instead of waiting for the network.
+const opened = new Map<string, FeedPost>();
+
+export function rememberOpened(post: FeedPost) {
+  opened.set(post.id, post);
+}
+
+export function openedPost(id: string): FeedPost | null {
+  const p = opened.get(id);
+  if (!p) return null;
+  const change = changes.get(id);
+  return change ? { ...p, ...change } : p;
+}

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { errorKey, fetchMyVerification, requestVerification, type MyVerification } from "@/lib/api";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { formatNip, normalizeNip, validNip } from "@/lib/nip";
-import { VerifiedBadge } from "./Icons";
+import * as I from "./Icons";
 import { Button, Field, Notice, inputCls, nextOnEnter } from "./ui";
 
 /** Owner's side of café verification: send the tax ID, then see the outcome. */
@@ -44,7 +44,7 @@ export function CafeVerification({ cafeId, verifiedAt }: { cafeId: string; verif
   if (verifiedAt) {
     body = (
       <p className="flex items-start gap-2 text-[14px] leading-5">
-        <VerifiedBadge className="mt-px h-5 w-5" />
+        <I.SealCheck weight="fill" className="mt-px shrink-0 text-[20px] text-crema" />
         {t("verifiedOn", { date: date(verifiedAt) })}
       </p>
     );
@@ -89,7 +89,7 @@ export function CafeVerification({ cafeId, verifiedAt }: { cafeId: string; verif
           <textarea maxLength={500} rows={2} value={v.note} onChange={set("note")} className={inputCls} />
         </Field>
         {error && (
-          <p role="alert" className="text-[13px] leading-[18px] text-red-800">
+          <p role="alert" className="text-[13px] leading-[18px] text-danger">
             {error}
           </p>
         )}
@@ -101,8 +101,8 @@ export function CafeVerification({ cafeId, verifiedAt }: { cafeId: string; verif
   }
 
   return (
-    <section aria-labelledby="verify-title" className="mx-5 mb-5 space-y-3 rounded-[20px] border border-line bg-surface/60 p-4">
-      <h2 id="verify-title" className="font-display text-[18px] font-semibold leading-6">
+    <section aria-labelledby="verify-title" className="mx-4 mb-4 space-y-3 rounded-card bg-card p-4 shadow-card">
+      <h2 id="verify-title" className="font-display text-[19px] font-semibold leading-6">
         {t("verifyTitle")}
       </h2>
       {body}

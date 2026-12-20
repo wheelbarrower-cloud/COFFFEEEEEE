@@ -1,45 +1,94 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Empty } from "@/components/Empty";
+import { HeaderIcons } from "@/components/HeaderIcons";
+import * as I from "@/components/Icons";
+import { EspressoLoader } from "@/components/Loader";
 import { PostCard } from "@/components/PostCard";
-import { fetchFeedPage, sampleFeed, type FeedPost } from "@/lib/api";
+import { Screen } from "@/components/Screen";
+import { Segmented } from "@/components/Segmented";
+import { fetchFeedPage, fetchFollowingPage, type FeedPost } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { FEED_REFRESH, keepFeed, restoreFeed, type FeedItem, type FeedSnapshot } from "@/lib/feed-cache";
 import { useI18n } from "@/lib/i18n";
-import { backendOn } from "@/lib/supabase";
 
 const PAGE = 8;
 
+type Tab = "following" | "foryou";
 type Feed = Omit<FeedSnapshot, "owner"> & { busy: boolean; generation: number };
 
-function startFeed(): Feed {
-  const sample = backendOn ? [] : sampleFeed();
-  return {
-    items: [...sample, ...sample].map((p, i) => ({ key: `${i}-${p.id}`, post: p })),
-    pool: sample,
-    offset: 0,
-    exhausted: !backendOn,
-    round: 2,
-    index: 0,
-    busy: false,
-    generation: 0,
-  };
-}
+const fresh = (): Feed => ({ items: [], pool: [], offset: 0, exhausted: false, round: 1, index: 0, busy: false, generation: 0 });
 
-// Endless feed. Real posts load in pages; when there are no more, the loaded posts repeat.
-// Switching tabs and coming back keeps the same posts at the same place.
+// the tab you were on, when you come back to the feed
+let lastTab: Tab = "foryou";
+
+// The feed: full-screen posts, one per swipe, with Following and For you on top, like TikTok.
 export default function FeedPage() {
   const { t } = useI18n();
   const { ready, user } = useAuth();
-  const userId = user?.id;
-  const owner = backendOn ? (userId ?? "guest") : "sample";
+  const router = useRouter();
+  const [tab, setTab] = useState<Tab>(lastTab);
+
+  function choose(next: Tab) {
+    if (next === "following" && !user) return router.push("/login");
+    lastTab = next;
+    setTab(next);
+  }
+
+  return (
+    <Screen scroll={false} className="bg-night">
+      <div className="relative h-full">
+        {ready ? (
+          <FeedList key={`${tab}:${user?.id ?? "guest"}`} tab={tab} userId={user?.id} />
+        ) : (
+          <div className="grid h-full place-items-center text-white">
+            <EspressoLoader label={t("loading")} className="[&_span]:text-white/70 [&_svg]:text-white/80" />
+          </div>
+        )}
+        <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-start justify-between px-2 pt-[calc(env(safe-area-inset-top)+6px)]">
+          <Link
+            href="/challenge"
+            transitionTypes={["nav-forward"]}
+            aria-label={t("challenge")}
+            className="press pointer-events-auto grid h-10 w-10 place-items-center rounded-full text-[23px] text-white drop-shadow-[0_1px_8px_rgb(0_0_0/0.4)]"
+          >
+            <I.Trophy weight="bold" />
+          </Link>
+          <Segmented
+            variant="overlay"
+            label={t("feed")}
+            value={tab}
+            onChange={choose}
+            items={[
+              { id: "following", label: t("followingTab") },
+              { id: "foryou", label: t("forYou") },
+            ]}
+            className="pointer-events-auto w-[212px]"
+          />
+          <div className="pointer-events-auto flex">
+            <HeaderIcons onDark />
+          </div>
+        </header>
+      </div>
+    </Screen>
+  );
+}
+
+// Endless list. Posts load in pages; when there are no more, the loaded posts repeat.
+// Switching tabs and coming back keeps the same posts at the same place.
+function FeedList({ tab, userId }: { tab: Tab; userId?: string }) {
+  const { t } = useI18n();
+  const owner = `${userId ?? "guest"}:${tab}`;
   const ref = useRef<HTMLDivElement>(null);
-  const [restored] = useState(() => (backendOn && !ready ? null : restoreFeed(owner)));
-  const [initial] = useState<Feed>(() => (restored ? { ...restored, busy: false, generation: 0 } : startFeed()));
+  const [restored] = useState(() => restoreFeed(owner));
+  const [initial] = useState<Feed>(() => (restored ? { ...restored, busy: false, generation: 0 } : fresh()));
   const feed = useRef(initial);
   const [items, setItems] = useState<FeedItem[]>(initial.items);
-  const [state, setState] = useState<"loading" | "ready" | "empty">(restored || !backendOn ? "ready" : "loading");
+  const [state, setState] = useState<"loading" | "ready" | "empty">(restored ? "ready" : "loading");
+  const fetchPage = tab === "following" ? fetchFollowingPage : fetchFeedPage;
 
   const loadMore = useCallback(async () => {
     const f = feed.current;
@@ -47,7 +96,7 @@ export default function FeedPage() {
     f.busy = true;
     try {
       if (!f.exhausted) {
-        const page = await fetchFeedPage(f.offset, PAGE, userId);
+        const page = await fetchPage(f.offset, PAGE, userId);
         f.offset += page.length;
         if (page.length < PAGE) f.exhausted = true;
         f.pool = [...f.pool, ...page];
@@ -62,15 +111,15 @@ export default function FeedPage() {
     } finally {
       f.busy = false;
     }
-  }, [userId]);
+  }, [userId, fetchPage]);
 
   // newest posts again, without a loading screen in between
   const refresh = useCallback(async () => {
     const f = feed.current;
-    if (!backendOn || f.busy) return;
+    if (f.busy) return;
     f.busy = true;
     try {
-      const page = await fetchFeedPage(0, PAGE, userId);
+      const page = await fetchPage(0, PAGE, userId);
       f.generation += 1;
       Object.assign(f, { pool: page, offset: page.length, exhausted: page.length < PAGE, round: 1, index: 0 });
       setItems(page.map((p) => ({ key: `${f.generation}.0-${p.id}`, post: p })));
@@ -80,11 +129,11 @@ export default function FeedPage() {
     } finally {
       f.busy = false;
     }
-  }, [userId]);
+  }, [userId, fetchPage]);
 
   useEffect(() => {
-    if (backendOn && ready && !restored) loadMore();
-  }, [ready, loadMore, restored]);
+    if (!restored) loadMore();
+  }, [loadMore, restored]);
 
   useEffect(() => {
     window.addEventListener(FEED_REFRESH, refresh);
@@ -121,25 +170,35 @@ export default function FeedPage() {
   }, []);
 
   if (state === "loading")
-    return <div className="grid h-full place-items-center bg-accent text-[13px] text-on-accent/80">{t("loading")}</div>;
+    return (
+      <div className="grid h-full place-items-center">
+        <EspressoLoader label={t("loading")} className="[&_span]:text-white/70 [&_svg]:text-white/80" />
+      </div>
+    );
 
   if (state === "empty")
     return (
-      <div className="grid h-full place-items-center px-8 text-center">
-        <div>
-          <h2 className="font-display text-[22px] font-semibold leading-7">{t("feedEmptyTitle")}</h2>
-          <p className="mt-1 text-[15px] text-ink-muted">{t("feedEmptyBody")}</p>
-          <Link href="/camera" className="mt-5 inline-block rounded-full bg-accent px-5 py-2.5 text-[15px] font-semibold text-on-accent press">
-            {t("shareFirst")}
-          </Link>
-        </div>
+      <div className="grid h-full place-items-center bg-bg text-ink">
+        {tab === "following" ? (
+          <Empty icon={<I.UsersThree weight="fill" />} title={t("followingEmptyTitle")} body={t("followingEmptyBody")}>
+            <Link href="/search" transitionTypes={["nav-forward"]} className="press inline-flex rounded-full bg-accent px-5 py-3 text-[15px] font-semibold text-on-accent">
+              {t("findPeople")}
+            </Link>
+          </Empty>
+        ) : (
+          <Empty icon={<I.Coffee weight="fill" />} title={t("feedEmptyTitle")} body={t("feedEmptyBody")}>
+            <Link href="/camera" className="press inline-flex rounded-full bg-accent px-5 py-3 text-[15px] font-semibold text-on-accent">
+              {t("shareFirst")}
+            </Link>
+          </Empty>
+        )}
       </div>
     );
 
   return (
-    <div ref={ref} onScroll={onScroll} data-scroll-root className="h-full snap-y snap-mandatory overflow-y-auto overscroll-contain">
-      {items.map((i) => (
-        <PostCard key={i.key} post={i.post} onRemoved={removePost} />
+    <div ref={ref} onScroll={onScroll} data-scroll-root className="fade-in h-full snap-y snap-mandatory overflow-y-auto overscroll-contain">
+      {items.map((i, n) => (
+        <PostCard key={i.key} post={i.post} onRemoved={removePost} priority={n < 2} />
       ))}
     </div>
   );

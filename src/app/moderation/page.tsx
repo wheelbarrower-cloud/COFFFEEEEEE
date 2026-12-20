@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Header } from "@/components/Header";
+import { Screen } from "@/components/Screen";
+import { SubHeader } from "@/components/SubHeader";
 import { Button, Field, Notice, inputCls, nextOnEnter } from "@/components/ui";
 import Link from "next/link";
 import {
@@ -22,7 +23,7 @@ const REJECT_REASONS = ["nip_mismatch", "not_confirmed", "not_public", "other"] 
 // public registers where a moderator can look the tax ID up
 const VAT_LIST = "https://wykazpodatnikowvat.mf.gov.pl/";
 const REGON = "https://stat.gov.pl/projekty-unijne-w-statystyce/sisp/wyszukiwarka-regon/";
-const sectionTitle = "font-display px-5 pb-2 pt-1 text-[18px] font-semibold leading-6";
+const sectionTitle = "font-display px-5 pb-2.5 pt-3 text-[20px] font-semibold leading-7 tracking-[-0.01em]";
 
 const REASONS: Record<string, MessageKey> = {
   spam: "reasonSpam",
@@ -44,22 +45,23 @@ export default function ModerationPage() {
     if (profile?.is_moderator) load();
   }, [profile, load]);
 
+  const top = <SubHeader title={t("moderation")} back="/profile" backLabel={t("back")} />;
   if (!profile?.is_moderator)
     return (
-      <>
-        <Header title={t("moderation")} />
-        <div className="px-5">
+      <Screen>
+        {top}
+        <div className="px-4 pt-2">
           <Notice>{t("notModerator")}</Notice>
         </div>
-      </>
+      </Screen>
     );
 
   return (
-    <>
-      <Header title={t("moderation")} />
+    <Screen>
+      {top}
       <VerificationQueue />
       <h2 className={sectionTitle}>{t("reportsTitle")}</h2>
-      <ul className="space-y-3 px-5 pb-6">
+      <ul className="space-y-3 px-4 pb-6">
         {reports === null && <li className="text-[13px] text-ink-muted">{t("loading")}</li>}
         {reports?.length === 0 && <Notice>{t("noReports")}</Notice>}
         {reports?.map((r) => (
@@ -67,7 +69,7 @@ export default function ModerationPage() {
         ))}
       </ul>
       <ChallengeForm />
-    </>
+    </Screen>
   );
 }
 
@@ -98,17 +100,17 @@ function VerificationQueue() {
     navigator.clipboard?.writeText(nip).then(() => setCopied(nip), () => {});
   }
 
-  const link = "font-medium text-accent underline-offset-2 hover:underline";
+  const link = "font-semibold text-crema underline-offset-2 hover:underline";
   return (
     <section aria-labelledby="verify-queue" className="pb-4">
       <h2 id="verify-queue" className={sectionTitle}>
         {t("cafesToVerify")}
       </h2>
-      <ul className="space-y-3 px-5">
+      <ul className="space-y-3 px-4">
         {items === null && <li className="text-[13px] text-ink-muted">{t("loading")}</li>}
         {items?.length === 0 && <Notice>{t("noCafesToVerify")}</Notice>}
         {items?.map((r) => (
-          <li key={r.id} className="space-y-2 rounded-[18px] border border-line bg-surface p-4 text-[14px] leading-5">
+          <li key={r.id} className="space-y-2 rounded-card bg-card p-4 text-[14px] leading-5 shadow-card">
             <p>
               <Link href={`/cafe/${r.cafe?.id}`} className="font-display text-[17px] font-semibold">
                 {r.cafe?.name}
@@ -162,7 +164,7 @@ function VerificationQueue() {
         ))}
       </ul>
       {error && (
-        <p role="alert" className="px-5 pt-2 text-[13px] text-red-800">
+        <p role="alert" className="px-5 pt-2 text-[13px] text-danger">
           {error}
         </p>
       )}
@@ -195,8 +197,8 @@ function ChallengeForm() {
   }
 
   return (
-    <form {...nextOnEnter} onSubmit={save} className="mx-5 mb-8 space-y-3 rounded-[20px] border border-line bg-surface/60 p-4">
-      <h2 className="font-display text-[18px] font-semibold leading-6">{t("newChallenge")}</h2>
+    <form {...nextOnEnter} onSubmit={save} className="mx-4 mb-28 space-y-3 rounded-card bg-card p-4 shadow-card">
+      <h2 className="font-display text-[20px] font-semibold leading-7">{t("newChallenge")}</h2>
       <Field label={t("titleEn")}>
         <input required minLength={2} maxLength={80} value={v.title_en} onChange={set("title_en")} className={inputCls} />
       </Field>
@@ -244,7 +246,7 @@ function ReportItem({ report: r, onDone }: { report: OpenReport; onDone: () => v
   }
 
   return (
-    <li className="rounded-[18px] border border-line bg-surface p-4">
+    <li className="rounded-card bg-card p-4 shadow-card">
       <div className="flex gap-3">
         {r.thumb && (
           <button
@@ -269,7 +271,7 @@ function ReportItem({ report: r, onDone }: { report: OpenReport; onDone: () => v
           </p>
           <p className="mt-1 line-clamp-3 text-[15px]">{r.preview ?? r.target_id}</p>
           {r.hidden !== undefined && (
-            <p className={`mt-0.5 text-[12px] font-medium ${r.hidden ? "text-[#9b2f1c]" : "text-ink-muted"}`}>
+            <p className={`mt-0.5 text-[12px] font-medium ${r.hidden ? "text-danger" : "text-ink-muted"}`}>
               {r.hidden ? t("hiddenNow") : t("visibleNow")}
             </p>
           )}
@@ -277,7 +279,7 @@ function ReportItem({ report: r, onDone }: { report: OpenReport; onDone: () => v
       </div>
       {r.note && <p className="mt-2 text-[12.5px] leading-[17px] text-ink-muted">{r.note}</p>}
       {failed && (
-        <p role="alert" className="mt-2 text-[12.5px] text-[#9b2f1c]">
+        <p role="alert" className="mt-2 text-[12.5px] text-danger">
           {t("errGeneric")}
         </p>
       )}
@@ -291,7 +293,7 @@ function ReportItem({ report: r, onDone }: { report: OpenReport; onDone: () => v
           {t("restore")}
         </Button>
         {r.target_type === "post" && (
-          <Link href={`/p/${r.target_id}`} className="ml-auto text-[13px] font-medium text-accent underline underline-offset-2">
+          <Link href={`/p/${r.target_id}`} className="ml-auto text-[13px] font-semibold text-crema underline underline-offset-2">
             {t("openPost")}
           </Link>
         )}

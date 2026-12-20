@@ -2,17 +2,32 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { addComment, deletePost, errorKey, fetchBeanAverages, fetchComments, type BeanAverages, report, setBlock, setLike, setSave, type Comment, type FeedPost, type ReportReason } from "@/lib/api";
+import { ViewTransition, useEffect, useRef, useState } from "react";
+import {
+  addComment,
+  deletePost,
+  errorKey,
+  fetchBeanAverages,
+  fetchComments,
+  report,
+  setBlock,
+  setFollow,
+  setLike,
+  setSave,
+  type BeanAverages,
+  type Comment,
+  type FeedPost,
+  type ReportReason,
+} from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { fmtSeconds } from "@/lib/coffee";
 import { rememberPost } from "@/lib/feed-cache";
+import { ago, compact, haptic } from "@/lib/format";
 import { useI18n, type MessageKey } from "@/lib/i18n";
-import { useSaved } from "@/lib/saved";
-import { backendOn } from "@/lib/supabase";
-import { BookmarkIcon, ChatIcon, HeartIcon, ShareIcon } from "./Icons";
-import { HeaderIcons } from "./HeaderIcons";
-import { LatteArt } from "./LatteArt";
+import { mediaUrl } from "@/lib/supabase";
+import { Avatar } from "./Avatar";
+import { CoffeeDetails } from "./CoffeeDetails";
+import * as I from "./Icons";
+import { toast } from "./Toast";
 import { Sheet } from "./ui";
 
 const REASONS: [ReportReason, MessageKey][] = [
@@ -24,6 +39,7 @@ const REASONS: [ReportReason, MessageKey][] = [
   ["other", "reasonOther"],
 ];
 
+/** One of the round buttons on the right: icon, then the count (or nothing). */
 function RailButton({
   label,
   count,
@@ -43,22 +59,20 @@ function RailButton({
       onClick={onClick}
       aria-pressed={pressed}
       aria-label={label}
-      className="flex flex-col items-center gap-1 text-[11px] font-medium leading-[14px] tracking-wide text-on-accent"
+      className="relative flex flex-col items-center gap-0.5 text-[12.5px] font-semibold leading-4 tabular-nums text-white [text-shadow:0_1px_6px_rgb(0_0_0/0.5)]"
     >
-      <span
-        className={`grid h-9 w-9 place-items-center rounded-full border backdrop-blur-sm ${
-          pressed ? "border-on-accent bg-on-accent text-accent" : "border-on-accent/60 bg-black/10"
-        }`}
-      >
-        {children}
-      </span>
-      {count ?? label}
+      <span className="relative grid h-11 w-11 place-items-center text-[31px] drop-shadow-[0_2px_8px_rgb(0_0_0/0.35)]">{children}</span>
+      {count}
     </button>
   );
 }
 
-function Media({ post }: { post: FeedPost }) {
+/** The photo or video at its own shape: it fills the screen when it's tall enough, otherwise it sits a little above the middle. */
+function Media({ post, priority, morph }: { post: FeedPost; priority?: boolean; morph?: boolean }) {
+  const { t } = useI18n();
   const ref = useRef<HTMLVideoElement>(null);
+  const [muted, setMuted] = useState(true);
+  const [progress, setProgress] = useState(0);
 
   // play videos only while they are on screen, and start loading the next one a screen early
   useEffect(() => {
@@ -82,70 +96,118 @@ function Media({ post }: { post: FeedPost }) {
     };
   }, []);
 
-  if (post.mediaUrl && post.kind === "video")
-    return (
-      <video
-        ref={ref}
+  const sized = Boolean(post.width && post.height);
+  const shape = sized ? { aspectRatio: `${post.width} / ${post.height}` } : undefined;
+  const cls = sized ? "relative w-full min-h-0 shrink object-cover" : "absolute inset-0 h-full w-full object-cover";
+
+  const media =
+    post.mediaUrl && post.kind === "video" ? (
+      <>
+        <video
+          ref={ref}
+          src={post.mediaUrl}
+          poster={post.thumbUrl}
+          muted={muted}
+          loop
+          playsInline
+          preload="metadata"
+          onClick={() => setMuted((m) => !m)}
+          onTimeUpdate={(e) => {
+            const v = e.currentTarget;
+            if (v.duration) setProgress(v.currentTime / v.duration);
+          }}
+          className={cls}
+          style={shape}
+        />
+        <span aria-hidden className="absolute inset-x-0 bottom-0 z-10 h-[2px] bg-white/20">
+          <span className="block h-full origin-left bg-white transition-transform duration-200 ease-linear" style={{ transform: `scaleX(${progress})` }} />
+        </span>
+        <button
+          type="button"
+          onClick={() => setMuted((m) => !m)}
+          aria-label={muted ? t("soundOn") : t("soundOff")}
+          className="glass-dark absolute right-3 top-[calc(env(safe-area-inset-top)+64px)] z-10 grid h-9 w-9 place-items-center rounded-full text-[17px] text-white"
+        >
+          {muted ? <I.SpeakerSlash weight="fill" /> : <I.SpeakerHigh weight="fill" />}
+        </button>
+      </>
+    ) : post.mediaUrl ? (
+      // eslint-disable-next-line @next/next/no-img-element -- photos come from storage, at their own size
+      <img
         src={post.mediaUrl}
-        poster={post.thumbUrl}
-        muted
-        loop
-        playsInline
-        preload="metadata"
-        onClick={(e) => (e.currentTarget.muted = !e.currentTarget.muted)}
-        className="absolute inset-0 h-full w-full object-cover"
+        alt=""
+        loading={priority || morph ? "eager" : "lazy"}
+        fetchPriority={priority || morph ? "high" : "auto"}
+        decoding="async"
+        className={cls}
+        style={shape}
       />
+    ) : null;
+  // on a post's own screen the photo continues the grid tile it was opened from
+  const shown =
+    morph && media && post.kind === "photo" ? (
+      <ViewTransition name={`post-${post.id}`} share="morph" default="none">
+        {media}
+      </ViewTransition>
+    ) : (
+      media
     );
-  if (post.mediaUrl)
-    // eslint-disable-next-line @next/next/no-img-element -- images come from Supabase storage
-    return <img src={post.mediaUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />;
-  const s = post.sample;
+
+  if (!sized) return shown;
   return (
-    <LatteArt
-      variant={Number(post.id.replace(/\D/g, "")) || 0}
-      ring={s?.ring ?? "#e2d1b3"}
-      foam="#f6eedf"
-      className="absolute left-1/2 top-[36%] w-[72%] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_18px_30px_rgba(0,0,0,0.25)]"
-    />
+    <div className="absolute inset-0 flex flex-col">
+      <div className="min-h-0 flex-[0.8]" />
+      {shown}
+      <div className="min-h-0 flex-[1.2]" />
+    </div>
   );
 }
 
 /** onRemoved gets the author's id too when they were blocked, so the list can drop all their posts. */
-export function PostCard({ post, onRemoved }: { post: FeedPost; onRemoved?: (id: string, blockedAuthor?: string) => void }) {
+export function PostCard({
+  post,
+  onRemoved,
+  priority,
+  morph,
+}: {
+  post: FeedPost;
+  onRemoved?: (id: string, blockedAuthor?: string) => void;
+  priority?: boolean;
+  /** the post's own screen: its photo continues the tile it was opened from */
+  morph?: boolean;
+}) {
   const { t, locale } = useI18n();
   const router = useRouter();
-  const { user } = useAuth();
-  const localSaved = useSaved();
-  const live = backendOn && !post.sample;
+  const { user, profile } = useAuth();
 
   const [liked, setLiked] = useState(post.liked);
   const [likes, setLikes] = useState(post.likes);
   const [savedOn, setSavedOn] = useState(post.saved);
+  const [follows, setFollows] = useState(post.followingAuthor);
+  const [burst, setBurst] = useState(0);
   const [sheet, setSheet] = useState<null | "comments" | "more" | "report" | "coffee">(null);
   const [avg, setAvg] = useState<BeanAverages | null | undefined>(undefined);
-  const [comments, setComments] = useState<Comment[] | null>(
-    post.sample ? post.sample.comments.map((c, i) => ({ id: String(i), author: c.author, body: c.text })) : null,
-  );
+  const [comments, setComments] = useState<Comment[] | null>(null);
   const [commentCount, setCommentCount] = useState(post.comments);
   const [draft, setDraft] = useState("");
-  const [note, setNote] = useState<string | null>(null);
   const [commentError, setCommentError] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
 
   const [hearts, setHearts] = useState<{ id: number; x: number; y: number; tilt: number }[]>([]);
   const lastTap = useRef(0);
 
   // the kept feed shows these when you come back to it
   useEffect(() => {
-    rememberPost(post.id, { liked, likes, saved: savedOn, comments: commentCount });
-  }, [post.id, liked, likes, savedOn, commentCount]);
+    rememberPost(post.id, { liked, likes, saved: savedOn, comments: commentCount, followingAuthor: follows });
+  }, [post.id, liked, likes, savedOn, commentCount, follows]);
 
-  const isSaved = live ? savedOn : localSaved.ids.includes(post.id);
   const title = typeof post.title === "string" ? post.title : post.title[locale];
-  const mine = live && user?.id === post.authorId;
+  const mine = Boolean(user && user.id === post.authorId);
+  const backdrop = post.blurUrl ?? post.thumbUrl ?? post.mediaUrl;
 
-  // actions that need an account send people to sign in when accounts are on
+  // actions that need an account send people to sign in
   function needsAccount() {
-    if (backendOn && !user) {
+    if (!user) {
       router.push("/login");
       return true;
     }
@@ -157,35 +219,45 @@ export function PostCard({ post, onRemoved }: { post: FeedPost; onRemoved?: (id:
     const next = !liked;
     setLiked(next);
     setLikes((n) => n + (next ? 1 : -1));
-    if (live) setLike(post.id, next).catch(() => (setLiked(!next), setLikes((n) => n + (next ? -1 : 1))));
+    if (next) {
+      setBurst((b) => b + 1);
+      haptic(10);
+    }
+    setLike(post.id, next).catch(() => (setLiked(!next), setLikes((n) => n + (next ? -1 : 1))));
   }
 
   async function toggleSave() {
-    if (!live) return localSaved.toggle(post.id);
     if (needsAccount()) return;
     const next = !savedOn;
     setSavedOn(next);
+    haptic(8);
+    if (next) toast(t("savedToast"), { thumb: post.thumbUrl ?? post.mediaUrl, href: "/saved", action: t("viewSaved") });
     setSave(post.id, next).catch(() => setSavedOn(!next));
+  }
+
+  async function follow() {
+    if (needsAccount() || !post.authorId) return;
+    setFollows(true);
+    haptic(8);
+    setFollow(post.authorId, true)
+      .then(() => toast(t("followedToast", { name: post.author }), { icon: "check" }))
+      .catch(() => setFollows(false));
   }
 
   async function openComments() {
     setSheet("comments");
-    if (live) setComments(await fetchComments(post.id).catch(() => []));
+    setComments(await fetchComments(post.id).catch(() => []));
   }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const body = draft.trim();
     if (!body || needsAccount()) return;
-    if (live) {
-      try {
-        await addComment(post.id, body);
-        setComments(await fetchComments(post.id));
-      } catch (err) {
-        return setCommentError(t(errorKey(err)));
-      }
-    } else {
-      setComments((c) => [...(c ?? []), { id: String(Date.now()), author: "you", body }]);
+    try {
+      await addComment(post.id, body);
+      setComments(await fetchComments(post.id));
+    } catch (err) {
+      return setCommentError(t(errorKey(err)));
     }
     setCommentError(null);
     setCommentCount((n) => n + 1);
@@ -198,11 +270,23 @@ export function PostCard({ post, onRemoved }: { post: FeedPost; onRemoved?: (id:
     if (c?.beans && avg === undefined) setAvg(await fetchBeanAverages(c.beans, c.roaster).catch(() => null));
   }
 
-  async function share() {
-    const url = typeof window !== "undefined" ? window.location.origin : "";
+  async function share(close?: () => void) {
+    close?.();
+    const url = `${window.location.origin}/p/${post.id}`;
     try {
       if (navigator.share) await navigator.share({ title, url });
-      else await navigator.clipboard.writeText(url);
+      else {
+        await navigator.clipboard.writeText(url);
+        toast(t("linkCopied"), { icon: "check" });
+      }
+    } catch {}
+  }
+
+  async function copyLink(close: () => void) {
+    close();
+    try {
+      await navigator.clipboard.writeText(`${window.location.origin}/p/${post.id}`);
+      toast(t("linkCopied"), { icon: "check" });
     } catch {}
   }
 
@@ -210,9 +294,9 @@ export function PostCard({ post, onRemoved }: { post: FeedPost; onRemoved?: (id:
     closeSheet();
     try {
       await report("post", post.id, reason);
-      setNote(t("reported"));
+      toast(t("reported"), { icon: "check" });
     } catch (err) {
-      setNote(t(errorKey(err)));
+      toast(t(errorKey(err)), { icon: "info" });
     }
   }
 
@@ -242,92 +326,146 @@ export function PostCard({ post, onRemoved }: { post: FeedPost; onRemoved?: (id:
     const heart = { id: e.timeStamp, x: e.clientX - box.left, y: e.clientY - box.top, tilt: Math.round(Math.random() * 24 - 12) };
     setHearts((h) => [...h, heart]);
     if (!liked) toggleLike();
+    else haptic(6);
   }
 
   const sheetTitle =
     sheet === "comments" ? `${t("comments")} · ${commentCount}` : sheet === "more" ? t("more") : sheet === "report" ? t("reportTitle") : t("coffee");
+  const menuRow = "flex w-full items-center gap-3.5 rounded-field px-4 py-3.5 text-left text-[15.5px] font-medium hover:bg-surface active:scale-100 active:bg-surface [&_svg]:text-[21px]";
+  const coffeeLine = post.coffee ? [post.coffee.beans, post.coffee.roaster].filter(Boolean).join(" · ") || t("coffee") : null;
 
   return (
     <section
-      className="relative h-full snap-start select-none overflow-hidden text-on-accent [-webkit-touch-callout:none]"
-      style={{ background: post.sample?.bg ?? "#3b1d10" }}
+      className="relative h-full snap-start snap-always select-none overflow-hidden bg-night text-white [-webkit-touch-callout:none]"
+      style={{ backgroundColor: post.tint ?? "#24160e" }}
       onClick={onTap}
     >
-      <Media post={post} />
+      {/* the photo itself, blurred, fills the space around it */}
+      {backdrop && (
+        <div aria-hidden className="absolute inset-0 scale-110 bg-cover bg-center blur-2xl" style={{ backgroundImage: `url("${backdrop}")` }} />
+      )}
+      <div aria-hidden className="absolute inset-0 bg-black/30" />
+      <Media post={post} priority={priority} morph={morph} />
+
       {hearts.map((h) => (
         <span
           key={h.id}
           aria-hidden
-          className="heart-pop pointer-events-none absolute z-10 text-on-accent drop-shadow-[0_8px_18px_rgba(0,0,0,0.35)] [&_svg]:h-24 [&_svg]:w-24"
+          className="heart-pop pointer-events-none absolute z-10 text-[104px] text-like drop-shadow-[0_10px_24px_rgb(0_0_0/0.35)]"
           style={{ left: h.x, top: h.y, "--tilt": `${h.tilt}deg` } as React.CSSProperties}
           onAnimationEnd={() => setHearts((all) => all.filter((x) => x.id !== h.id))}
         >
-          <HeartIcon filled />
+          <I.Heart weight="fill" />
         </span>
       ))}
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/30 to-transparent" />
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/50 to-transparent" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/45 via-black/15 to-transparent" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] bg-gradient-to-t from-black/75 via-black/30 to-transparent" />
 
-      <div className="absolute inset-x-0 top-0 flex items-center justify-between px-5 pt-[calc(1rem+env(safe-area-inset-top))]">
-        <span className="rounded-full bg-bg/90 px-2.5 py-1 text-[12px] font-medium leading-4 text-ink backdrop-blur">
-          {post.kind === "video" ? [t("video"), post.duration].filter(Boolean).join(" · ") : t("photo")}
-        </span>
-        {post.challengeId && (
-          <Link href="/challenge" className="press mr-auto ml-2 rounded-full bg-accent/85 px-2.5 py-1 text-[12px] font-medium leading-4 text-on-accent backdrop-blur">
-            {t("challenge")}
+      {/* the rail: who posted, then like, comments, save, share and more */}
+      <div className="absolute bottom-4 right-2 z-10 flex flex-col items-center gap-2.5">
+        <div className="relative mb-2">
+          <Link href={`/u/${post.author}`} transitionTypes={["nav-forward"]} aria-label={`@${post.author}`} className="press block rounded-full ring-2 ring-white">
+            <Avatar src={post.avatarUrl} name={post.author} size={46} />
           </Link>
-        )}
-        <div className="flex items-center gap-1">
-          <HeaderIcons onDark />
+          {follows === false && !mine && (
+            <button
+              type="button"
+              onClick={follow}
+              aria-label={t("followName", { name: post.author })}
+              className="absolute -bottom-2.5 left-1/2 grid h-[22px] w-[22px] -translate-x-1/2 place-items-center rounded-full bg-like text-[13px] text-white shadow-[0_2px_6px_rgb(0_0_0/0.3)]"
+            >
+              <I.Plus weight="bold" />
+            </button>
+          )}
         </div>
+        <RailButton label={t("like")} count={compact(likes, locale)} pressed={liked} onClick={toggleLike}>
+          <span key={burst} className={liked ? "pop text-like" : ""}>
+            <I.Heart weight="fill" className={liked ? "" : "opacity-95"} />
+          </span>
+          {burst > 0 && liked && (
+            <span key={`b${burst}`} aria-hidden className="pointer-events-none absolute inset-0">
+              {[0, 60, 120, 180, 240, 300].map((a) => (
+                <span
+                  key={a}
+                  className="spark absolute left-1/2 top-1/2 -ml-[3px] -mt-[3px] h-1.5 w-1.5 rounded-full bg-like"
+                  style={{ "--a": `${a}deg`, transformOrigin: "3px 3px" } as React.CSSProperties}
+                />
+              ))}
+            </span>
+          )}
+        </RailButton>
+        <RailButton label={t("comments")} count={commentCount ? compact(commentCount, locale) : "0"} onClick={openComments}>
+          <I.ChatCircleDots weight="fill" />
+        </RailButton>
+        <RailButton label={t("save")} count={savedOn ? t("savedShort") : t("save")} pressed={savedOn} onClick={toggleSave}>
+          <span key={String(savedOn)} className={savedOn ? "pop text-[#f2c27b]" : ""}>
+            <I.BookmarkSimple weight="fill" />
+          </span>
+        </RailButton>
+        <RailButton label={t("share")} count={t("share")} onClick={() => share()}>
+          <I.ShareFat weight="fill" />
+        </RailButton>
+        <RailButton label={t("more")} onClick={() => (needsAccount() ? null : setSheet("more"))}>
+          <I.DotsThree weight="bold" />
+        </RailButton>
       </div>
 
-      <div className="absolute bottom-5 right-4 flex flex-col gap-3.5">
-        <RailButton label={t("like")} count={likes.toLocaleString(locale)} pressed={liked} onClick={toggleLike}>
-          <HeartIcon filled={liked} />
-        </RailButton>
-        <RailButton label={t("comments")} count={commentCount ? String(commentCount) : undefined} onClick={openComments}>
-          <ChatIcon />
-        </RailButton>
-        <RailButton label={t("save")} pressed={isSaved} onClick={toggleSave}>
-          <BookmarkIcon filled={isSaved} />
-        </RailButton>
-        <RailButton label={t("share")} onClick={share}>
-          <ShareIcon />
-        </RailButton>
-        {live && (
-          <RailButton label={t("more")} onClick={() => (needsAccount() ? null : setSheet("more"))}>
-            <span aria-hidden className="text-[16px] leading-none">⋯</span>
-          </RailButton>
+      {/* the caption */}
+      <div className="absolute bottom-4 left-4 right-[72px] z-10 [text-shadow:0_1px_8px_rgb(0_0_0/0.45)]">
+        {post.kind === "video" && (
+          <span className="glass-dark mb-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[12px] font-semibold leading-4 [text-shadow:none]">
+            <I.Play weight="fill" className="text-[11px]" />
+            {[t("video"), post.duration].filter(Boolean).join(" · ")}
+          </span>
         )}
-      </div>
-
-      <div className="absolute bottom-5 left-5 right-24">
-        {live ? (
-          <Link href={`/u/${post.author}`} className="text-[12px] font-medium leading-4 opacity-90 hover:underline">
+        <p className="flex items-center gap-1.5 text-[15px] font-semibold leading-5">
+          <Link href={`/u/${post.author}`} transitionTypes={["nav-forward"]} className="truncate hover:underline">
             @{post.author}
           </Link>
-        ) : (
-          <p className="text-[12px] font-medium leading-4 opacity-90">@{post.author}</p>
-        )}
-        <h2 className="font-display mt-1 text-[20px] font-semibold leading-[26px] tracking-[-0.01em]">{title}</h2>
-        <p className="mt-1 text-[12px] leading-4 opacity-80">
-          {live && post.cafeId ? (
-            <Link href={`/cafe/${post.cafeId}`} className="hover:underline">
-              {post.place}
-            </Link>
-          ) : (
-            post.place
-          )}
-          {post.place && post.drink ? " · " : ""}
-          {post.drink}
+          {post.authorKind === "cafe" && <I.SealCheck weight="fill" className="shrink-0 text-[15px] text-[#f2c27b]" aria-label={t("verifiedCafe")} />}
+          {post.createdAt && <span className="shrink-0 text-[13px] font-medium text-white/65">· {ago(post.createdAt, locale)}</span>}
         </p>
-        {post.coffee && (
-          <button type="button" onClick={openCoffee} className="mt-2 rounded-full bg-bg/90 px-3 py-1 text-[12px] font-medium text-ink backdrop-blur">
-            ☕ {[post.coffee.beans, post.coffee.roaster].filter(Boolean).join(" · ") || t("coffee")}
-          </button>
+        <h2
+          onClick={() => setOpen((o) => !o)}
+          className={`font-display mt-1 text-[21px] font-semibold leading-[26px] tracking-[-0.015em] ${open ? "" : "line-clamp-2"}`}
+        >
+          {title}
+        </h2>
+        {(post.place || post.drink) && (
+          <p className="mt-1.5 flex items-center gap-1 text-[13px] font-medium leading-[18px] text-white/85">
+            {post.place && <I.MapPin weight="fill" className="shrink-0 text-[14px]" />}
+            <span className="truncate">
+              {post.cafeId && post.place ? (
+                <Link href={`/cafe/${post.cafeId}`} transitionTypes={["nav-forward"]} className="hover:underline">
+                  {post.place}
+                </Link>
+              ) : (
+                post.place
+              )}
+              {post.place && post.drink ? " · " : ""}
+              {post.drink}
+            </span>
+          </p>
         )}
-        {note && <p className="mt-2 inline-block rounded-full bg-bg/90 px-3 py-1 text-[12px] text-ink">{note}</p>}
+        <div className="mt-2.5 flex flex-wrap items-center gap-1.5 [text-shadow:none]">
+          {coffeeLine && (
+            <button type="button" onClick={openCoffee} className="glass-dark flex max-w-full items-center gap-1.5 rounded-full py-1.5 pl-2.5 pr-3 text-[12.5px] font-semibold leading-4">
+              <span className="truncate">☕ {coffeeLine}</span>
+              <I.CaretRight weight="bold" className="shrink-0 text-[11px] opacity-70" />
+            </button>
+          )}
+          {post.challengeId && (
+            <Link href="/challenge" transitionTypes={["nav-forward"]} className="press flex items-center gap-1.5 rounded-full bg-[#f2c27b] py-1.5 pl-2.5 pr-3 text-[12.5px] font-semibold leading-4 text-[#2b1810]">
+              <I.Trophy weight="fill" className="text-[13px]" />
+              {t("challenge")}
+            </Link>
+          )}
+        </div>
+        {post.credit && (
+          <Link href="/credits" className="mt-2 block truncate text-[11px] font-medium leading-4 text-white/55 hover:text-white/80">
+            {t("photoBy", { name: post.credit.author })} · CC BY 2.0
+          </Link>
+        )}
       </div>
 
       {sheet && (
@@ -336,24 +474,39 @@ export function PostCard({ post, onRemoved }: { post: FeedPost; onRemoved?: (id:
             <>
               {sheet === "comments" && (
                 <>
-                  <ul className="min-h-16 flex-1 space-y-3 overflow-y-auto overscroll-contain px-6 py-2">
-                    {comments === null && <li className="text-[13px] text-ink-muted">{t("loading")}</li>}
-                    {comments?.length === 0 && <li className="text-[13px] leading-[18px] text-ink-muted">{t("noComments")}</li>}
-                    {comments?.map((c) => (
-                      <li key={c.id} className="text-[15px]">
-                        <span className="font-semibold">{c.author}</span> {c.body}
+                  <ul className="min-h-24 flex-1 space-y-4 overflow-y-auto overscroll-contain px-5 pb-3 pt-1">
+                    {comments === null &&
+                      [0, 1, 2].map((i) => (
+                        <li key={i} className="flex gap-3">
+                          <span className="skeleton h-9 w-9 rounded-full" />
+                          <span className="flex-1 space-y-2 pt-1">
+                            <span className="skeleton block h-3 w-24 rounded-full" />
+                            <span className="skeleton block h-3 w-4/5 rounded-full" />
+                          </span>
+                        </li>
+                      ))}
+                    {comments?.length === 0 && <li className="py-6 text-center text-[14px] leading-5 text-ink-muted">{t("noComments")}</li>}
+                    {comments?.map((c, i) => (
+                      <li key={c.id} className="rise flex gap-3" style={{ "--i": Math.min(i, 8) } as React.CSSProperties}>
+                        <Avatar src={c.avatarUrl} name={c.author} size={36} />
+                        <p className="min-w-0 flex-1 text-[14.5px] leading-5">
+                          <span className="font-semibold">{c.author}</span>
+                          {c.createdAt && <span className="ml-1.5 text-[12px] text-ink-muted">{ago(c.createdAt, locale)}</span>}
+                          <span className="block break-words">{c.body}</span>
+                        </p>
                       </li>
                     ))}
                   </ul>
                   {commentError && !post.commentsOff && (
-                    <p role="alert" className="border-t border-line px-6 pt-3 text-[13px] leading-[18px] text-red-800">
+                    <p role="alert" className="border-t border-line px-5 pt-3 text-[13px] leading-[18px] text-danger">
                       {commentError}
                     </p>
                   )}
                   {post.commentsOff ? (
-                    <p className="border-t border-line px-6 py-3 text-[13px] leading-[18px] text-ink-muted">{t("errCommentsOff")}</p>
+                    <p className="border-t border-line px-5 py-3.5 text-[13px] leading-[18px] text-ink-muted">{t("errCommentsOff")}</p>
                   ) : (
-                    <form onSubmit={submit} className={`flex gap-2 px-6 py-3 ${commentError ? "" : "border-t border-line"}`}>
+                    <form onSubmit={submit} className={`flex items-center gap-2.5 px-4 py-3 ${commentError ? "" : "border-t border-line"}`}>
+                      {profile && <Avatar src={mediaUrl(profile.avatar_path)} name={profile.username} size={34} />}
                       <input
                         value={draft}
                         onChange={(e) => setDraft(e.target.value)}
@@ -362,9 +515,9 @@ export function PostCard({ post, onRemoved }: { post: FeedPost; onRemoved?: (id:
                         aria-label={t("addComment")}
                         enterKeyHint="send"
                         autoComplete="off"
-                        className="min-w-0 flex-1 rounded-full border border-line bg-surface px-4 py-2 text-[16px] outline-none placeholder:text-ink-muted focus:border-accent"
+                        className="min-w-0 flex-1 rounded-full border border-line bg-surface px-4 py-2.5 text-[16px] leading-5 outline-none placeholder:text-ink-muted focus:border-crema"
                       />
-                      <button type="submit" className="rounded-full bg-accent px-4 py-2 text-[15px] font-semibold text-on-accent">
+                      <button type="submit" disabled={!draft.trim()} className="rounded-full bg-accent px-4 py-2.5 text-[15px] font-semibold text-on-accent disabled:opacity-40">
                         {t("post")}
                       </button>
                     </form>
@@ -373,95 +526,38 @@ export function PostCard({ post, onRemoved }: { post: FeedPost; onRemoved?: (id:
               )}
               {sheet === "more" && (
                 <div className="flex flex-col px-3 pb-4">
+                  <button type="button" onClick={() => share(close)} className={menuRow}>
+                    <I.Export />
+                    {t("share")}
+                  </button>
+                  <button type="button" onClick={() => copyLink(close)} className={menuRow}>
+                    <I.Link />
+                    {t("copyLink")}
+                  </button>
                   {mine ? (
-                    <button type="button" onClick={() => doDelete(close)} className="rounded-[12px] px-3 py-3 text-left text-[15px] font-medium text-red-800 hover:bg-surface active:scale-100 active:bg-surface">
+                    <button type="button" onClick={() => doDelete(close)} className={`${menuRow} text-danger`}>
+                      <I.Trash />
                       {t("deletePost")}
                     </button>
                   ) : (
                     <>
-                      <button type="button" onClick={() => setSheet("report")} className="rounded-[12px] px-3 py-3 text-left text-[15px] font-medium hover:bg-surface active:scale-100 active:bg-surface">
+                      <button type="button" onClick={() => setSheet("report")} className={menuRow}>
+                        <I.Flag />
                         {t("report")}
                       </button>
-                      <button type="button" onClick={() => doBlock(close)} className="rounded-[12px] px-3 py-3 text-left text-[15px] font-medium hover:bg-surface active:scale-100 active:bg-surface">
+                      <button type="button" onClick={() => doBlock(close)} className={`${menuRow} text-danger`}>
+                        <I.Prohibit />
                         {t("blockAuthor", { name: post.author })}
                       </button>
                     </>
                   )}
                 </div>
               )}
-              {sheet === "coffee" && post.coffee && (
-                <div className="space-y-4 overflow-y-auto overscroll-contain px-6 pb-6 text-[14px] leading-5">
-                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
-                    {(
-                      [
-                        [t("beans"), post.coffee.beans],
-                        [t("roaster"), post.coffee.roaster],
-                        [t("origin"), post.coffee.origin],
-                        [t("roast"), post.coffee.roast && t(post.coffee.roast === "light" ? "roastLight" : post.coffee.roast === "medium" ? "roastMedium" : "roastDark")],
-                        [t("method"), post.coffee.method && t(`m_${post.coffee.method}` as MessageKey)],
-                        [t("beanRating"), post.coffee.bean_rating && "★".repeat(post.coffee.bean_rating)],
-                      ] as [string, string | null][]
-                    )
-                      .filter(([, v]) => v)
-                      .map(([k, v]) => (
-                        <div key={k}>
-                          <dt className="text-[12px] text-ink-muted">{k}</dt>
-                          <dd className="font-medium">{v}</dd>
-                        </div>
-                      ))}
-                  </dl>
-                  {Boolean(post.coffee.dose_g || post.coffee.yield_g || post.coffee.brew_time_s || post.coffee.temp_c) && (
-                    <div className="rounded-[14px] bg-surface p-3">
-                      <p className="text-[12px] font-medium text-ink-muted">{t("recipe")}</p>
-                      <p className="font-medium">
-                        {[
-                          post.coffee.dose_g && post.coffee.yield_g
-                            ? `${post.coffee.dose_g} g → ${post.coffee.yield_g} g (1:${(post.coffee.yield_g / post.coffee.dose_g).toLocaleString(locale, { maximumFractionDigits: 1 })})`
-                            : (post.coffee.dose_g || post.coffee.yield_g) && `${post.coffee.dose_g || post.coffee.yield_g} g`,
-                          post.coffee.brew_time_s && fmtSeconds(post.coffee.brew_time_s),
-                          post.coffee.temp_c && `${post.coffee.temp_c}°C`,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </p>
-                    </div>
-                  )}
-                  {post.coffee.beans && (
-                    <div className="rounded-[14px] border border-line p-3">
-                      <p className="text-[12px] font-medium text-ink-muted">
-                        {t("communityAvg")}
-                        {avg ? ` · ${t("basedOn", { n: avg.posts })}` : ""}
-                      </p>
-                      {avg === undefined ? (
-                        <p className="text-ink-muted">{t("loading")}</p>
-                      ) : avg ? (
-                        <dl className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1">
-                          {(
-                            [
-                              [t("beanRating"), avg.rating && `${Number(avg.rating).toLocaleString(locale)} / 5`],
-                              [t("dose"), avg.dose_g && `${Number(avg.dose_g).toLocaleString(locale)} g`],
-                              [t("ratio"), avg.ratio && `1:${Number(avg.ratio).toLocaleString(locale)}`],
-                              [t("brewTime"), avg.brew_time_s && fmtSeconds(Number(avg.brew_time_s))],
-                              [t("temp"), avg.temp_c && `${avg.temp_c}°C`],
-                            ] as [string, string | null][]
-                          )
-                            .filter(([, v]) => v)
-                            .map(([k, v]) => (
-                              <div key={k}>
-                                <dt className="text-[12px] text-ink-muted">{k}</dt>
-                                <dd className="font-medium">{v}</dd>
-                              </div>
-                            ))}
-                        </dl>
-                      ) : null}
-                    </div>
-                  )}
-                </div>
-              )}
+              {sheet === "coffee" && post.coffee && <CoffeeDetails coffee={post.coffee} avg={avg} />}
               {sheet === "report" && (
                 <div className="flex flex-col px-3 pb-4">
                   {REASONS.map(([r, key]) => (
-                    <button key={r} type="button" onClick={() => doReport(r, close)} className="rounded-[12px] px-3 py-3 text-left text-[15px] hover:bg-surface active:scale-100 active:bg-surface">
+                    <button key={r} type="button" onClick={() => doReport(r, close)} className={menuRow}>
                       {t(key)}
                     </button>
                   ))}

@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 
 // 16px text: iPhone zooms the page into any text field with smaller text
 export const inputCls =
-  "w-full rounded-[14px] border border-line bg-surface px-4 py-2.5 text-[16px] outline-none placeholder:text-ink-muted focus:border-accent";
+  "w-full rounded-field border border-line bg-card px-4 py-3 text-[16px] leading-6 outline-none transition-[border-color,box-shadow] duration-200 placeholder:text-ink-muted/80 focus:border-crema focus:shadow-[0_0_0_4px_color-mix(in_oklab,var(--color-crema)_18%,transparent)]";
 
 const TEXT_TYPES = new Set(["text", "search", "email", "tel", "url", "number", "password"]);
 
@@ -41,12 +41,26 @@ export const nextOnEnter = {
   },
 };
 
+/** A dropdown that looks like the text fields, with its own arrow instead of the browser's. */
+export function Select({ className = "", children, ...props }: React.SelectHTMLAttributes<HTMLSelectElement>) {
+  return (
+    <span className="relative block">
+      <select {...props} className={`${inputCls} appearance-none pr-10 ${className}`}>
+        {children}
+      </select>
+      <svg aria-hidden viewBox="0 0 256 256" className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted">
+        <path d="M208 96l-80 80-80-80" fill="none" stroke="currentColor" strokeWidth="24" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </span>
+  );
+}
+
 export function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[13px] font-medium leading-[18px]">{label}</span>
+      <span className="mb-1.5 block text-[13px] font-semibold leading-[18px] text-ink/85">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-[11px] leading-[14px] text-ink-muted">{hint}</span>}
+      {hint && <span className="mt-1.5 block text-[12px] leading-4 text-ink-muted">{hint}</span>}
     </label>
   );
 }
@@ -58,14 +72,14 @@ export function Button({
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "secondary" | "ghost" }) {
   const v =
     variant === "primary"
-      ? "bg-accent text-on-accent"
+      ? "bg-accent text-on-accent shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_8px_20px_-10px_rgb(27_18_12/0.6)]"
       : variant === "secondary"
-        ? "border border-line bg-surface text-ink"
+        ? "border border-line bg-card text-ink"
         : "text-ink-muted";
   return (
     <button
       {...props}
-      className={`rounded-full px-5 py-2.5 text-[15px] font-semibold disabled:opacity-50 ${v} ${className}`}
+      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold tracking-[-0.005em] disabled:opacity-45 ${v} ${className}`}
     />
   );
 }
@@ -252,7 +266,7 @@ export function Sheet({
     >
       <div
         aria-hidden
-        className="absolute inset-0 bg-ink/45"
+        className="absolute inset-0 bg-[rgb(12_7_5/0.5)] backdrop-blur-[2px]"
         style={{ opacity: dim, transition: drag ? "none" : `opacity ${ms}ms ease` }}
         onClick={close}
       />
@@ -262,12 +276,12 @@ export function Sheet({
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
-        className="relative flex max-h-[80%] flex-col rounded-t-[24px] bg-bg pb-[env(safe-area-inset-bottom)] text-ink shadow-[0_-12px_40px_rgba(0,0,0,0.25)] outline-none will-change-transform after:absolute after:inset-x-0 after:top-full after:h-8 after:bg-bg"
+        className="relative flex max-h-[85%] flex-col rounded-t-sheet bg-card pb-[env(safe-area-inset-bottom)] text-ink shadow-[0_-16px_50px_rgb(0_0_0/0.28)] outline-none will-change-transform after:absolute after:inset-x-0 after:top-full after:h-8 after:bg-card"
         style={{ transform: `translate3d(0, ${y}, 0)`, transition: drag ? "none" : `transform ${ms}ms ${EASE}` }}
       >
         <div ref={grip} className="shrink-0 cursor-grab touch-none select-none active:cursor-grabbing">
-          <div className="mx-auto mt-2 h-1 w-10 rounded-full bg-line" aria-hidden />
-          <h3 className="font-display px-6 pb-2 pt-3 text-[18px] font-semibold leading-6">{title}</h3>
+          <div className="mx-auto mt-2.5 h-[5px] w-9 rounded-full bg-ink/15" aria-hidden />
+          <h3 className="font-display px-6 pb-3 pt-3.5 text-center text-[17px] font-semibold leading-6 tracking-[-0.01em]">{title}</h3>
         </div>
         {typeof children === "function" ? children(close) : children}
       </div>
@@ -278,8 +292,18 @@ export function Sheet({
   return host ? createPortal(sheet, host) : sheet;
 }
 
-export function Notice({ children }: { children: React.ReactNode }) {
-  return <p className="rounded-[14px] bg-surface px-4 py-3 text-[13px] leading-[18px] text-ink-muted">{children}</p>;
+export function Notice({ children, tone = "info" }: { children: React.ReactNode; tone?: "info" | "error" | "success" }) {
+  const cls =
+    tone === "error"
+      ? "bg-danger/10 text-danger"
+      : tone === "success"
+        ? "bg-success/12 text-success"
+        : "bg-surface text-ink-muted";
+  return (
+    <p role={tone === "error" ? "alert" : undefined} className={`rounded-field px-4 py-3 text-[13px] leading-[18px] ${cls}`}>
+      {children}
+    </p>
+  );
 }
 
 /** On/off switch. Give it a visible label through `label` (or `labelledBy`) so screen readers name it. */
@@ -308,14 +332,14 @@ export function Switch({
       aria-describedby={describedBy}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative h-7 w-12 shrink-0 rounded-full border transition-colors disabled:opacity-45 ${
-        checked ? "border-accent bg-accent" : "border-ink-muted/70 bg-surface-strong"
+      className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors duration-300 disabled:opacity-45 ${
+        checked ? "bg-crema" : "bg-ink/15"
       }`}
     >
       <span
         aria-hidden
-        className={`absolute top-[3px] left-[3px] h-5 w-5 rounded-full shadow-[0_1px_2px_rgba(43,22,13,0.3)] transition-transform ${
-          checked ? "translate-x-5 bg-on-accent" : "bg-ink-muted"
+        className={`absolute top-[2px] left-[2px] h-[27px] w-[27px] rounded-full bg-white shadow-[0_3px_8px_rgb(0_0_0/0.15),0_1px_1px_rgb(0_0_0/0.16)] transition-transform duration-300 [transition-timing-function:var(--ease-spring)] ${
+          checked ? "translate-x-5" : ""
         }`}
       />
     </button>
