@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { AuthProvider } from "@/lib/auth";
 import { I18nProvider } from "@/lib/i18n";
 import { SavedProvider } from "@/lib/saved";
 
@@ -12,7 +13,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
   }, []);
   return (
     <I18nProvider>
-      <SavedProvider>{children}</SavedProvider>
+      <AuthProvider>
+        <SavedProvider>{children}</SavedProvider>
+      </AuthProvider>
     </I18nProvider>
   );
 }

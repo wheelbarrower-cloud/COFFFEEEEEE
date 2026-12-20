@@ -36,7 +36,7 @@ const base: Post[] = [
   {
     id: "p2",
     author: "ola.brews",
-    place: "Relaks, Kraków",
+    place: "Ziarno, Kraków",
     drink: "Flat white",
     kind: "photo",
     title: { en: "First rosetta that looks like a rosetta", pl: "Pierwsza rozeta, która wygląda jak rozeta" },
@@ -61,7 +61,7 @@ const base: Post[] = [
   {
     id: "p4",
     author: "marta.espresso",
-    place: "Café Kafka, Warszawa",
+    place: "Mleczna Droga, Kraków",
     drink: "Cappuccino",
     kind: "photo",
     title: { en: "Tulip, seven layers", pl: "Tulipan, siedem warstw" },
@@ -73,7 +73,7 @@ const base: Post[] = [
   {
     id: "p5",
     author: "tomek.aeropress",
-    place: "Kurasu Corner, Wrocław",
+    place: "Kafo, Kraków",
     drink: "AeroPress",
     kind: "video",
     duration: "0:31",
@@ -92,13 +92,12 @@ export type Cafe = {
   id: string;
   name: string;
   area: string;
-  distanceM: number;
+  distanceM?: number;
   rating: number;
   reviewCount: number;
   closesAt: string | null; // null = closed now
   discount: number | null;
   specialty: boolean;
-  pos: { x: number; y: number }; // percent position on the placeholder map
   latLng: { lat: number; lng: number };
   reviews: { author: string; rating: number; text: string }[];
 };
@@ -114,7 +113,6 @@ export const cafes: Cafe[] = [
     closesAt: "18:00",
     discount: 10,
     specialty: true,
-    pos: { x: 28, y: 33 },
     latLng: { lat: 50.0516, lng: 19.9449 },
     reviews: [
       { author: "ola.brews", rating: 5, text: "Best flat white in town. They rotate roasters every month." },
@@ -123,7 +121,7 @@ export const cafes: Cafe[] = [
   },
   {
     id: "c2",
-    name: "Relaks",
+    name: "Ziarno",
     area: "Stare Miasto",
     distanceM: 620,
     rating: 4.5,
@@ -131,13 +129,12 @@ export const cafes: Cafe[] = [
     closesAt: "20:00",
     discount: null,
     specialty: false,
-    pos: { x: 62, y: 18 },
     latLng: { lat: 50.0614, lng: 19.9372 },
     reviews: [{ author: "marta.espresso", rating: 5, text: "Baristas pour latte art for every cup." }],
   },
   {
     id: "c3",
-    name: "Kurasu Corner",
+    name: "Mleczna Droga",
     area: "Podgórze",
     distanceM: 1400,
     rating: 4.2,
@@ -145,7 +142,6 @@ export const cafes: Cafe[] = [
     closesAt: null,
     discount: 10,
     specialty: true,
-    pos: { x: 18, y: 66 },
     latLng: { lat: 50.0417, lng: 19.9573 },
     reviews: [{ author: "kuba_v60", rating: 4, text: "Tiny place, huge flavour. Try the Kenyan on AeroPress." }],
   },

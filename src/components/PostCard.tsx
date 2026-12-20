@@ -1,12 +1,26 @@
 "use client";
 
-import { useState } from "react";
-import { useI18n } from "@/lib/i18n";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import { addComment, deletePost, errorKey, fetchComments, report, setBlock, setLike, setSave, type Comment, type FeedPost, type ReportReason } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
+import { useI18n, type MessageKey } from "@/lib/i18n";
 import { useSaved } from "@/lib/saved";
-import type { Post } from "@/lib/sample-data";
+import { backendOn } from "@/lib/supabase";
 import { BookmarkIcon, ChatIcon, HeartIcon, ShareIcon } from "./Icons";
 import { LanguageToggle } from "./LanguageToggle";
 import { LatteArt } from "./LatteArt";
+import { Sheet } from "./ui";
+
+const REASONS: [ReportReason, MessageKey][] = [
+  ["spam", "reasonSpam"],
+  ["harassment", "reasonHarassment"],
+  ["nudity", "reasonNudity"],
+  ["violence", "reasonViolence"],
+  ["not_coffee", "reasonNotCoffee"],
+  ["other", "reasonOther"],
+];
 
 function RailButton({
   label,
@@ -41,107 +55,255 @@ function RailButton({
   );
 }
 
-export function PostCard({ post }: { post: Post }) {
-  const { t, locale } = useI18n();
-  const saved = useSaved();
-  const [liked, setLiked] = useState(false);
-  const [sheet, setSheet] = useState(false);
-  const [comments, setComments] = useState(post.comments);
-  const [draft, setDraft] = useState("");
-  const isSaved = saved.ids.includes(post.id);
+function Media({ post }: { post: FeedPost }) {
+  const ref = useRef<HTMLVideoElement>(null);
 
-  function submit(e: React.FormEvent) {
+  // play videos only while they are on screen
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    const io = new IntersectionObserver(([e]) => (e.isIntersecting ? v.play().catch(() => {}) : v.pause()), { threshold: 0.6 });
+    io.observe(v);
+    return () => io.disconnect();
+  }, []);
+
+  if (post.mediaUrl && post.kind === "video")
+    return (
+      <video
+        ref={ref}
+        src={post.mediaUrl}
+        poster={post.thumbUrl}
+        muted
+        loop
+        playsInline
+        preload="metadata"
+        onClick={(e) => (e.currentTarget.muted = !e.currentTarget.muted)}
+        className="absolute inset-0 h-full w-full object-cover"
+      />
+    );
+  if (post.mediaUrl)
+    // eslint-disable-next-line @next/next/no-img-element -- images come from Supabase storage
+    return <img src={post.mediaUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />;
+  const s = post.sample;
+  return (
+    <LatteArt
+      variant={Number(post.id.replace(/\D/g, "")) || 0}
+      ring={s?.ring ?? "#e2d1b3"}
+      foam="#f6eedf"
+      className="absolute left-1/2 top-[36%] w-[72%] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_18px_30px_rgba(0,0,0,0.25)]"
+    />
+  );
+}
+
+export function PostCard({ post, onRemoved }: { post: FeedPost; onRemoved?: (id: string) => void }) {
+  const { t, locale } = useI18n();
+  const router = useRouter();
+  const { user } = useAuth();
+  const localSaved = useSaved();
+  const live = backendOn && !post.sample;
+
+  const [liked, setLiked] = useState(post.liked);
+  const [likes, setLikes] = useState(post.likes);
+  const [savedOn, setSavedOn] = useState(post.saved);
+  const [sheet, setSheet] = useState<null | "comments" | "more" | "report">(null);
+  const [comments, setComments] = useState<Comment[] | null>(
+    post.sample ? post.sample.comments.map((c, i) => ({ id: String(i), author: c.author, body: c.text })) : null,
+  );
+  const [commentCount, setCommentCount] = useState(post.comments);
+  const [draft, setDraft] = useState("");
+  const [note, setNote] = useState<string | null>(null);
+
+  const isSaved = live ? savedOn : localSaved.ids.includes(post.id);
+  const title = typeof post.title === "string" ? post.title : post.title[locale];
+  const mine = live && user?.id === post.authorId;
+
+  // actions that need an account send people to sign in when accounts are on
+  function needsAccount() {
+    if (backendOn && !user) {
+      router.push("/login");
+      return true;
+    }
+    return false;
+  }
+
+  async function toggleLike() {
+    if (needsAccount()) return;
+    const next = !liked;
+    setLiked(next);
+    setLikes((n) => n + (next ? 1 : -1));
+    if (live) setLike(post.id, next).catch(() => (setLiked(!next), setLikes((n) => n + (next ? -1 : 1))));
+  }
+
+  async function toggleSave() {
+    if (!live) return localSaved.toggle(post.id);
+    if (needsAccount()) return;
+    const next = !savedOn;
+    setSavedOn(next);
+    setSave(post.id, next).catch(() => setSavedOn(!next));
+  }
+
+  async function openComments() {
+    setSheet("comments");
+    if (live) setComments(await fetchComments(post.id).catch(() => []));
+  }
+
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
-    const text = draft.trim();
-    if (!text) return;
-    setComments((c) => [...c, { author: "you", text }]);
+    const body = draft.trim();
+    if (!body || needsAccount()) return;
+    if (live) {
+      try {
+        await addComment(post.id, body);
+        setComments(await fetchComments(post.id));
+      } catch (err) {
+        return setNote(t(errorKey(err)));
+      }
+    } else {
+      setComments((c) => [...(c ?? []), { id: String(Date.now()), author: "you", body }]);
+    }
+    setCommentCount((n) => n + 1);
     setDraft("");
+  }
+
+  async function share() {
+    const url = typeof window !== "undefined" ? window.location.origin : "";
+    try {
+      if (navigator.share) await navigator.share({ title, url });
+      else await navigator.clipboard.writeText(url);
+    } catch {}
+  }
+
+  async function doReport(reason: ReportReason) {
+    try {
+      await report("post", post.id, reason);
+      setNote(t("reported"));
+    } catch (err) {
+      setNote(t(errorKey(err)));
+    }
+    setSheet(null);
+  }
+
+  async function doBlock() {
+    if (!post.authorId) return;
+    await setBlock(post.authorId, true).catch(() => {});
+    setSheet(null);
+    onRemoved?.(post.id);
+  }
+
+  async function doDelete() {
+    await deletePost(post.id).catch(() => {});
+    setSheet(null);
+    onRemoved?.(post.id);
   }
 
   return (
     <section
       className="relative h-full snap-start overflow-hidden text-on-accent"
-      style={{ background: post.bg }}
-      onDoubleClick={() => setLiked(true)}
+      style={{ background: post.sample?.bg ?? "#3b1d10" }}
+      onDoubleClick={() => !liked && toggleLike()}
     >
-      {/* Stand-in for the photo or video: a cup seen from above */}
-      <LatteArt
-        variant={Number(post.id.slice(1))}
-        ring={post.ring}
-        foam="#f6eedf"
-        className="absolute left-1/2 top-[36%] w-[72%] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_18px_30px_rgba(0,0,0,0.25)]"
-      />
+      <Media post={post} />
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/30 to-transparent" />
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/45 to-transparent" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/50 to-transparent" />
 
-      <div className="absolute inset-x-0 top-0 flex items-center justify-between px-6 pt-[calc(1rem+env(safe-area-inset-top))]">
+      <div className="absolute inset-x-0 top-0 flex items-center justify-between px-5 pt-[calc(1rem+env(safe-area-inset-top))]">
         <span className="rounded-full bg-bg/90 px-2.5 py-1 text-[12px] font-medium leading-4 text-ink backdrop-blur">
-          {post.kind === "video" ? `${t("video")} · ${post.duration}` : t("photo")}
+          {post.kind === "video" ? [t("video"), post.duration].filter(Boolean).join(" · ") : t("photo")}
         </span>
         <LanguageToggle onDark />
       </div>
 
       <div className="absolute bottom-5 right-4 flex flex-col gap-3.5">
-        <RailButton label={t("like")} count={(post.likes + (liked ? 1 : 0)).toLocaleString(locale)} pressed={liked} onClick={() => setLiked((v) => !v)}>
+        <RailButton label={t("like")} count={likes.toLocaleString(locale)} pressed={liked} onClick={toggleLike}>
           <HeartIcon filled={liked} />
         </RailButton>
-        <RailButton label={t("comments")} onClick={() => setSheet(true)}>
+        <RailButton label={t("comments")} count={commentCount ? String(commentCount) : undefined} onClick={openComments}>
           <ChatIcon />
         </RailButton>
-        <RailButton label={t("save")} pressed={isSaved} onClick={() => saved.toggle(post.id)}>
+        <RailButton label={t("save")} pressed={isSaved} onClick={toggleSave}>
           <BookmarkIcon filled={isSaved} />
         </RailButton>
-        <RailButton label={t("share")}>
+        <RailButton label={t("share")} onClick={share}>
           <ShareIcon />
         </RailButton>
+        {live && (
+          <RailButton label={t("more")} onClick={() => (needsAccount() ? null : setSheet("more"))}>
+            <span aria-hidden className="text-[16px] leading-none">⋯</span>
+          </RailButton>
+        )}
       </div>
 
       <div className="absolute bottom-5 left-5 right-24">
-        <p className="text-[12px] font-medium leading-4 opacity-90">@{post.author}</p>
-        <h2 className="font-display mt-1 text-[20px] font-semibold leading-[26px] tracking-[-0.01em]">{post.title[locale]}</h2>
-        <p className="mt-1 text-[12px] leading-4 opacity-80">
-          {post.place} · {post.drink}
-        </p>
+        {live ? (
+          <Link href={`/u/${post.author}`} className="text-[12px] font-medium leading-4 opacity-90 hover:underline">
+            @{post.author}
+          </Link>
+        ) : (
+          <p className="text-[12px] font-medium leading-4 opacity-90">@{post.author}</p>
+        )}
+        <h2 className="font-display mt-1 text-[20px] font-semibold leading-[26px] tracking-[-0.01em]">{title}</h2>
+        <p className="mt-1 text-[12px] leading-4 opacity-80">{[post.place, post.drink].filter(Boolean).join(" · ")}</p>
+        {note && <p className="mt-2 inline-block rounded-full bg-bg/90 px-3 py-1 text-[12px] text-ink">{note}</p>}
       </div>
 
-      {sheet && (
-        <div className="absolute inset-0 z-10 flex flex-col justify-end bg-ink/45" onClick={() => setSheet(false)}>
-          <div
-            role="dialog"
-            aria-label={t("comments")}
-            className="flex max-h-[70%] flex-col rounded-t-[24px] bg-bg text-ink shadow-[0_-12px_40px_rgba(0,0,0,0.25)]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between px-6 pb-2 pt-4">
-              <h3 className="font-display text-[18px] font-semibold leading-6">
-                {t("comments")} · {comments.length}
-              </h3>
-              <button type="button" onClick={() => setSheet(false)} className="rounded-full bg-surface px-3 py-1 text-[13px] font-medium">
-                {t("close")}
+      {sheet === "comments" && (
+        <Sheet title={`${t("comments")} · ${commentCount}`} onClose={() => setSheet(null)}>
+          <ul className="min-h-16 flex-1 space-y-3 overflow-y-auto px-6 py-2">
+            {comments === null && <li className="text-[13px] text-ink-muted">{t("loading")}</li>}
+            {comments?.length === 0 && <li className="text-[13px] leading-[18px] text-ink-muted">{t("noComments")}</li>}
+            {comments?.map((c) => (
+              <li key={c.id} className="text-[15px]">
+                <span className="font-semibold">{c.author}</span> {c.body}
+              </li>
+            ))}
+          </ul>
+          <form onSubmit={submit} className="flex gap-2 border-t border-line px-6 py-3">
+            <input
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              maxLength={500}
+              placeholder={t("addComment")}
+              aria-label={t("addComment")}
+              className="min-w-0 flex-1 rounded-full border border-line bg-surface px-4 py-2 text-[15px] outline-none placeholder:text-ink-muted focus:border-accent"
+            />
+            <button type="submit" className="rounded-full bg-accent px-4 py-2 text-[15px] font-semibold text-on-accent">
+              {t("post")}
+            </button>
+          </form>
+        </Sheet>
+      )}
+
+      {sheet === "more" && (
+        <Sheet title={t("more")} onClose={() => setSheet(null)}>
+          <div className="flex flex-col px-3 pb-4">
+            {mine ? (
+              <button type="button" onClick={doDelete} className="rounded-[12px] px-3 py-3 text-left text-[15px] font-medium text-red-800 hover:bg-surface">
+                {t("deletePost")}
               </button>
-            </div>
-            <ul className="min-h-16 flex-1 space-y-3 overflow-y-auto px-6 py-2">
-              {comments.length === 0 && <li className="text-[13px] leading-[18px] text-ink-muted">{t("noComments")}</li>}
-              {comments.map((c, i) => (
-                <li key={i} className="text-[15px]">
-                  <span className="font-semibold">{c.author}</span> {c.text}
-                </li>
-              ))}
-            </ul>
-            <form onSubmit={submit} className="flex gap-2 border-t border-line px-6 py-3">
-              <input
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                placeholder={t("addComment")}
-                aria-label={t("addComment")}
-                className="min-w-0 flex-1 rounded-full border border-line bg-surface px-4 py-2 text-[15px] outline-none placeholder:text-ink-muted focus:border-accent"
-              />
-              <button type="submit" className="rounded-full bg-accent px-4 py-2 text-[15px] font-semibold text-on-accent">
-                {t("post")}
-              </button>
-            </form>
+            ) : (
+              <>
+                <button type="button" onClick={() => setSheet("report")} className="rounded-[12px] px-3 py-3 text-left text-[15px] font-medium hover:bg-surface">
+                  {t("report")}
+                </button>
+                <button type="button" onClick={doBlock} className="rounded-[12px] px-3 py-3 text-left text-[15px] font-medium hover:bg-surface">
+                  {t("blockAuthor", { name: post.author })}
+                </button>
+              </>
+            )}
           </div>
-        </div>
+        </Sheet>
+      )}
+
+      {sheet === "report" && (
+        <Sheet title={t("reportTitle")} onClose={() => setSheet(null)}>
+          <div className="flex flex-col px-3 pb-4">
+            {REASONS.map(([r, key]) => (
+              <button key={r} type="button" onClick={() => doReport(r)} className="rounded-[12px] px-3 py-3 text-left text-[15px] hover:bg-surface">
+                {t(key)}
+              </button>
+            ))}
+          </div>
+        </Sheet>
       )}
     </section>
   );

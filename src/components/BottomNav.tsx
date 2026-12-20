@@ -15,7 +15,11 @@ const right: { href: string; key: MessageKey; icon: React.ReactNode }[] = [
 ];
 
 export function BottomNav() {
-  const pathname = usePathname();
+  return <BottomNavView pathname={usePathname()} />;
+}
+
+/** The bar itself; also used as the static fallback before the current path is known. */
+export function BottomNavView({ pathname }: { pathname: string }) {
   const { t } = useI18n();
 
   const item = (tab: (typeof left)[number]) => {

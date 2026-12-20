@@ -1,18 +1,21 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Header } from "@/components/Header";
+import { setDraft } from "@/lib/draft";
 import { useI18n } from "@/lib/i18n";
 
 type Status = "idle" | "live" | "captured" | "denied" | "unsupported";
 
 export default function CameraPage() {
   const { t } = useI18n();
+  const router = useRouter();
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<Status>("idle");
-  const [photo, setPhoto] = useState<string | null>(null);
-  const [note, setNote] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<{ url: string; blob: Blob } | null>(null);
 
   function stop() {
     streamRef.current?.getTracks().forEach((tr) => tr.stop());
@@ -22,14 +25,10 @@ export default function CameraPage() {
   useEffect(() => stop, []);
 
   async function start() {
-    setNote(null);
-    if (!navigator.mediaDevices?.getUserMedia) {
-      setStatus("unsupported");
-      return;
-    }
+    if (!navigator.mediaDevices?.getUserMedia) return setStatus("unsupported");
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: "environment", width: { ideal: 1080 }, height: { ideal: 1080 } },
+        video: { facingMode: "environment", width: { ideal: 1440 }, height: { ideal: 1440 } },
         audio: false,
       });
       streamRef.current = stream;
@@ -49,31 +48,50 @@ export default function CameraPage() {
   function capture() {
     const video = videoRef.current;
     if (!video || !video.videoWidth) return;
-    // Square crop from the centre, matching the circle guide
+    // square crop from the centre, matching the circle guide, so every cup sits in the same place
     const size = Math.min(video.videoWidth, video.videoHeight);
     const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = size;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    ctx.drawImage(video, (video.videoWidth - size) / 2, (video.videoHeight - size) / 2, size, size, 0, 0, size, size);
-    setPhoto(canvas.toDataURL("image/jpeg", 0.9));
-    setStatus("captured");
+    canvas.width = canvas.height = Math.min(size, 1440);
+    canvas
+      .getContext("2d")!
+      .drawImage(video, (video.videoWidth - size) / 2, (video.videoHeight - size) / 2, size, size, 0, 0, canvas.width, canvas.height);
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) return;
+        setPhoto({ url: URL.createObjectURL(blob), blob });
+        setStatus("captured");
+        stop();
+      },
+      "image/jpeg",
+      0.9,
+    );
+  }
+
+  function share() {
+    if (!photo) return;
+    setDraft({ blob: photo.blob, kind: "photo" });
+    router.push("/new");
+  }
+
+  function pickFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const f = e.target.files?.[0];
+    if (!f) return;
     stop();
+    setDraft({ blob: f, kind: f.type.startsWith("video/") ? "video" : "photo" });
+    router.push("/new");
   }
 
   return (
     <>
       <Header title={t("camera")} />
-      <div className="flex flex-col items-center gap-4 px-6 pb-6">
+      <div className="flex flex-col items-center gap-4 px-5 pb-6">
         <div className="relative aspect-square w-full overflow-hidden rounded-[24px] bg-accent">
           {status === "captured" && photo ? (
-            // eslint-disable-next-line @next/next/no-img-element -- local data URL from the camera
-            <img src={photo} alt="" className="h-full w-full object-cover" />
+            // eslint-disable-next-line @next/next/no-img-element -- local preview from the camera
+            <img src={photo.url} alt="" className="h-full w-full object-cover" />
           ) : (
             <video ref={videoRef} playsInline muted className="h-full w-full object-cover" />
           )}
-
-          {/* Latte art guide: dim everything outside the circle */}
           <div
             aria-hidden
             className="pointer-events-none absolute inset-0"
@@ -83,17 +101,16 @@ export default function CameraPage() {
             aria-hidden
             className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[76%] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-surface-strong"
           />
-
-          {status !== "live" && status !== "captured" && (
-            <div className="absolute inset-0 grid place-items-center p-8 text-center text-sm text-on-accent/90">
-              {status === "denied" ? t("cameraDenied") : status === "unsupported" ? t("cameraUnsupported") : null}
+          {(status === "denied" || status === "unsupported") && (
+            <div className="absolute inset-0 grid place-items-center p-8 text-center text-[13px] text-on-accent/90">
+              {status === "denied" ? t("cameraDenied") : t("cameraUnsupported")}
             </div>
           )}
         </div>
 
         <p className="text-[13px] leading-[18px] text-ink-muted">{t("cameraHint")}</p>
 
-        <div className="flex gap-3">
+        <div className="flex items-center gap-3">
           {status === "live" ? (
             <button
               type="button"
@@ -108,11 +125,7 @@ export default function CameraPage() {
               <button type="button" onClick={start} className="rounded-full border border-accent px-5 py-2.5 text-[15px] font-semibold">
                 {t("cameraRetake")}
               </button>
-              <button
-                type="button"
-                onClick={() => setNote(t("sharedSoon"))}
-                className="rounded-full bg-accent px-5 py-2.5 text-[15px] font-semibold text-on-accent"
-              >
+              <button type="button" onClick={share} className="rounded-full bg-accent px-5 py-2.5 text-[15px] font-semibold text-on-accent">
                 {t("cameraShare")}
               </button>
             </>
@@ -122,7 +135,10 @@ export default function CameraPage() {
             </button>
           )}
         </div>
-        {note && <p className="text-center text-[13px] leading-[18px] text-ink-muted">{note}</p>}
+        <button type="button" onClick={() => fileRef.current?.click()} className="text-[13px] font-medium text-accent underline-offset-2 hover:underline">
+          {t("gallery")}
+        </button>
+        <input ref={fileRef} type="file" accept="image/*,video/mp4,video/quicktime,video/webm" hidden onChange={pickFile} />
       </div>
     </>
   );

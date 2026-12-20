@@ -4,7 +4,7 @@ A social app for coffee lovers, built as an installable web app (PWA): a vertica
 
 ## Status
 
-First skeleton. Everything runs in the browser with sample data; there are no accounts or backend yet.
+Beta. Without any keys the app runs on built-in sample data. Add Supabase keys (below) to turn on accounts, posting and real data.
 
 | Tab | What works now | Still to do |
 | --- | --- | --- |
@@ -43,3 +43,29 @@ The Map tab uses Google Maps when a key is set, and a simple placeholder map oth
 3. Restart `npm run dev`.
 
 Never commit `.env.local`. It is ignored by git.
+
+## Backend (Supabase)
+
+Everything the backend needs is in `supabase/`: the database tables, access rules, spam limits and storage bucket are in `supabase/migrations/`, and sample cafés are in `supabase/seed.sql`.
+
+What it covers:
+
+- **Accounts:** email and password, or Google. A profile (username, name, bio, photo) is created on sign-up. Any profile can switch to a café account and add its café to the map. There is no café verification yet.
+- **Posts:** photos from the camera or gallery (resized to 1440 px with a 480 px thumbnail before upload) and videos up to 60 seconds and 50 MB (uploaded as they are, with a thumbnail from the first frame; there is no conversion for streaming yet).
+- **Feed, likes, comments, saves, follows, café reviews** (one review per person per café).
+- **Safety:** report posts and profiles, block people (you stop seeing each other's posts, comments and reviews), automatic hiding after 3 reports from different people, a moderator page for open reports, and spam limits (10 posts an hour, 30 comments per 10 minutes, 10 reviews an hour, 20 reports an hour).
+- **Access rules:** people can only change their own things. Hidden flags, moderator status and ownership can't be changed from the app.
+
+### Set it up
+
+1. Create a free project at [supabase.com](https://supabase.com).
+2. Create the tables. Either paste `supabase/migrations/20261220120000_init.sql` into the SQL editor and run it, or run `npx supabase link` then `npx supabase db push`. Optionally run `supabase/seed.sql` for three sample cafés in Kraków.
+3. In **Project Settings > API keys**, copy the project URL and the publishable key into `.env.local` (see `.env.example`).
+4. In **Authentication > URL configuration**, set the site URL to `http://localhost:3000` for now (and add your real address when you deploy).
+5. For Google sign-in, turn on **Authentication > Sign In / Providers > Google** and add a Google OAuth client ID and secret.
+6. Restart `npm run dev`.
+7. To make yourself a moderator, run in the SQL editor: `update public.profiles set is_moderator = true where username = 'your.username';`
+
+### Run Supabase on your computer instead
+
+With Docker installed: `npx supabase start` starts a local Supabase with the tables and sample cafés already in place, and prints the URL and publishable key to put in `.env.local`.
