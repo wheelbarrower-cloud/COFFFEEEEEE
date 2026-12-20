@@ -592,3 +592,10 @@ body {
     animation-delay: 0s !important;
   }
 }
+
+/* tablets and computers show the side rail (SideRail in BottomNav.tsx) instead of the phone tab bar */
+@media (min-width: 768px) {
+  #app > nav[aria-label="Main"]:not([data-rail]) {
+    display: none;
+  }
+}

@@ -44,13 +44,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         <Providers>
           {/* Phones: the app fills the screen with a tab bar below. Tablets and computers: a side rail on the left and the content in a centred column. */}
-          <div id="app" className="relative isolate flex h-dvh w-full flex-col overflow-hidden bg-bg md:flex-row">
-            <div className="relative flex min-h-0 min-w-0 flex-1 flex-col md:order-2 md:items-center md:bg-surface">
-              <OfflineBanner />
-              <main className="relative min-h-0 w-full flex-1 overflow-y-auto bg-bg md:max-w-[720px] md:border-x md:border-line lg:max-w-[760px] wide:max-w-none">
-                <Suspense fallback={null}>{children}</Suspense>
-              </main>
-            </div>
+          <div
+            id="app"
+            className="relative isolate flex h-dvh w-full flex-col overflow-hidden bg-bg md:grid md:grid-cols-[84px_minmax(0,1fr)] md:grid-rows-[auto_minmax(0,1fr)] md:bg-surface lg:grid-cols-[232px_minmax(0,1fr)]"
+          >
+            <OfflineBanner />
+            <main className="relative min-h-0 w-full flex-1 overflow-y-auto bg-bg md:col-start-2 md:row-start-2 md:mx-auto md:max-w-[720px] md:border-x md:border-line lg:max-w-[760px] wide:max-w-none">
+              <Suspense fallback={null}>{children}</Suspense>
+            </main>
             <Suspense fallback={<BottomNavView pathname="" />}>
               <BottomNav />
             </Suspense>
