@@ -114,7 +114,7 @@ export function PushSettings({ rowCls }: { rowCls: string }) {
             value={profile.push_reminder_hour}
             onChange={(e) => setPref({ push_reminder_hour: Number(e.target.value) })}
             disabled={busy}
-            className={`${inputCls} !w-auto !py-1.5 !text-[14px]`}
+            className={`${inputCls} !w-auto !py-1.5`}
           >
             {HOURS.map((h) => (
               <option key={h} value={h}>

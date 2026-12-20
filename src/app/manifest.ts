@@ -5,8 +5,11 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Cupshot",
     short_name: "Cupshot",
     description: "A photo and video feed, latte art camera and café map for coffee lovers.",
+    id: "/",
     start_url: "/",
+    scope: "/",
     display: "standalone",
+    orientation: "portrait",
     background_color: "#f6eedf",
     theme_color: "#f6eedf",
     icons: [

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Field, Notice, inputCls } from "@/components/ui";
+import { Button, Field, Notice, inputCls, nextOnEnter } from "@/components/ui";
 import { uploadMedia } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -41,15 +41,15 @@ export function EditProfile({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <form onSubmit={save} className="mx-5 mb-5 space-y-4 rounded-[20px] border border-line bg-surface/60 p-4">
+    <form {...nextOnEnter} onSubmit={save} className="mx-5 mb-5 space-y-4 rounded-[20px] border border-line bg-surface/60 p-4">
       <Field label={t("changePhoto")}>
         <input type="file" accept="image/*" onChange={(e) => setAvatar(e.target.files?.[0] ?? null)} className="block w-full text-[13px] file:mr-3 file:rounded-full file:border-0 file:bg-surface-strong file:px-3 file:py-1.5 file:text-[13px] file:font-medium" />
       </Field>
       <Field label={t("username")} hint={t("usernameHint")}>
-        <input value={username} onChange={(e) => setUsername(e.target.value)} required pattern="[a-zA-Z0-9._]{3,24}" className={inputCls} />
+        <input value={username} onChange={(e) => setUsername(e.target.value)} required pattern="[a-zA-Z0-9._]{3,24}" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} className={inputCls} />
       </Field>
       <Field label={t("displayName")}>
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={50} className={inputCls} />
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={50} autoComplete="name" autoCapitalize="words" className={inputCls} />
       </Field>
       <Field label={t("bio")}>
         <textarea value={bio} onChange={(e) => setBio(e.target.value)} maxLength={160} rows={3} className={inputCls} />

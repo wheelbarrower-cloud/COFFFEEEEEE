@@ -41,7 +41,7 @@ export function PostGrid({ posts, ranked = false }: { posts: FeedPost[]; ranked?
             <Tile p={p} />
           </div>
         ) : (
-          <Link key={p.id} href={`/p/${p.id}`} className={cls} style={{ background: "#3b1d10" }}>
+          <Link key={p.id} href={`/p/${p.id}`} className={`${cls} press`} style={{ background: "#3b1d10" }}>
             <Tile p={p} rank={ranked ? i + 1 : undefined} />
           </Link>
         ),

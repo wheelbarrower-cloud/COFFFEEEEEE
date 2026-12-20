@@ -5,7 +5,7 @@ import { errorKey, fetchMyVerification, requestVerification, type MyVerification
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { formatNip, normalizeNip, validNip } from "@/lib/nip";
 import { VerifiedBadge } from "./Icons";
-import { Button, Field, Notice, inputCls } from "./ui";
+import { Button, Field, Notice, inputCls, nextOnEnter } from "./ui";
 
 /** Owner's side of café verification: send the tax ID, then see the outcome. */
 export function CafeVerification({ cafeId, verifiedAt }: { cafeId: string; verifiedAt: string | null }) {
@@ -59,7 +59,7 @@ export function CafeVerification({ cafeId, verifiedAt }: { cafeId: string; verif
     );
   } else {
     body = (
-      <form onSubmit={send} className="space-y-3">
+      <form {...nextOnEnter} onSubmit={send} className="space-y-3">
         {request?.status === "rejected" && (
           <Notice>{t("verifyRejected", { reason: t(`vr_${request.reject_reason ?? "other"}` as MessageKey) })}</Notice>
         )}
@@ -79,10 +79,10 @@ export function CafeVerification({ cafeId, verifiedAt }: { cafeId: string; verif
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label={`${t("websiteOrSocial")} (${t("optional")})`}>
-            <input maxLength={200} value={v.website} onChange={set("website")} className={inputCls} />
+            <input maxLength={200} value={v.website} onChange={set("website")} inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck={false} className={inputCls} />
           </Field>
           <Field label={`${t("phone")} (${t("optional")})`}>
-            <input type="tel" maxLength={40} value={v.phone} onChange={set("phone")} className={inputCls} />
+            <input type="tel" maxLength={40} value={v.phone} onChange={set("phone")} autoComplete="tel" className={inputCls} />
           </Field>
         </div>
         <Field label={`${t("verifyNote")} (${t("optional")})`}>

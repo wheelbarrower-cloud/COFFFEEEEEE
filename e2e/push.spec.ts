@@ -348,6 +348,9 @@ test("the phone shows what arrives, through the app's service worker", async () 
         badge: new URL(n.badge).pathname,
       })),
     );
+  // Give Chrome a moment to put the notification on screen before asking for it: getNotifications()
+  // drops any stored notification the screen doesn't show yet, so asking too early loses it for good.
+  await lena.waitForTimeout(2000);
   await expect.poll(shown).toEqual([
     { title: "Cupshot", body: "marek.brews polubił(a) Twój post", tag: `like:${postId}`, lang: "pl", url: `/p/${postId}`, icon: "/icon-192.png", badge: "/badge-96.png" },
   ]);

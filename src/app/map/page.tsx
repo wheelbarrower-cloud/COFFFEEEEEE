@@ -25,7 +25,7 @@ function Stars({ value }: { value: number }) {
 }
 
 const chip = (on: boolean) =>
-  `rounded-full px-3 py-1.5 text-[12.5px] font-medium leading-4 ${on ? "bg-accent text-on-accent" : "bg-surface-strong text-ink"}`;
+  `press rounded-full px-3 py-1.5 text-[12.5px] font-medium leading-4 ${on ? "bg-accent text-on-accent" : "bg-surface-strong text-ink"}`;
 
 /** nowMin is minutes since midnight, or null before the page has mounted. */
 function isOpen(c: Cafe, nowMin: number | null) {
@@ -267,7 +267,8 @@ export default function MapPage() {
                           maxLength={1000}
                           placeholder={t("writeReview")}
                           aria-label={t("writeReview")}
-                          className="min-w-0 flex-1 rounded-full border border-line bg-surface px-4 py-2 text-[15px] outline-none placeholder:text-ink-muted focus:border-accent"
+                          enterKeyHint="send"
+                          className="min-w-0 flex-1 rounded-full border border-line bg-surface px-4 py-2 text-[16px] outline-none placeholder:text-ink-muted focus:border-accent"
                         />
                         <button type="submit" className="rounded-full bg-accent px-4 py-2 text-[15px] font-semibold text-on-accent">
                           {t("post")}

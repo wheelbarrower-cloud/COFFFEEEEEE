@@ -23,7 +23,8 @@ const POLICIES: [Policy, MessageKey][] = [
   ["nobody", "cNobody"],
 ];
 
-const rowCls = "flex w-full items-center gap-3 px-4 py-3.5 text-left text-[15px] leading-5";
+// list rows light up when pressed instead of shrinking
+const rowCls = "flex w-full items-center gap-3 px-4 py-3.5 text-left text-[15px] leading-5 transition-colors active:scale-100 active:bg-surface-strong/60";
 
 export default function SettingsPage() {
   const { t, locale, setLocale } = useI18n();
@@ -127,7 +128,7 @@ export default function SettingsPage() {
         {backendOn && ready && !user && (
           <div className="rounded-[20px] border border-line bg-surface/60 px-4 py-4">
             <p className="text-[13px] leading-[18px] text-ink-muted">{t("signInToContinue")}</p>
-            <Link href="/login" className="mt-3 inline-block rounded-full bg-accent px-5 py-2 text-[13px] font-semibold text-on-accent">
+            <Link href="/login" className="press mt-3 inline-block rounded-full bg-accent px-5 py-2 text-[13px] font-semibold text-on-accent">
               {t("signIn")}
             </Link>
           </div>
@@ -304,7 +305,7 @@ function DeleteSheet({ userId, onClose }: { userId: string; onClose: () => void 
 
   return (
     <Sheet title={t("deleteAccount")} onClose={busy ? () => {} : onClose}>
-      <form onSubmit={confirm} className="space-y-4 px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+      <form onSubmit={confirm} className="space-y-4 px-6 pb-6">
         <p className="text-[14px] leading-5 text-ink-muted">{t("deleteConfirm")}</p>
         <input
           value={word}
@@ -312,6 +313,8 @@ function DeleteSheet({ userId, onClose }: { userId: string; onClose: () => void 
           aria-label={t("deleteConfirm")}
           autoCapitalize="characters"
           autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
           className={inputCls}
         />
         {failed && <Notice>{t("errGeneric")}</Notice>}

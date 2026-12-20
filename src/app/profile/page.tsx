@@ -48,7 +48,7 @@ export default function ProfilePage() {
         <div className="px-5 pt-6 text-center">
           <Avatar size={72} />
           <p className="mx-auto mt-4 max-w-[28ch] text-[15px] text-ink-muted">{t("signInToContinue")}</p>
-          <Link href="/login" className="mt-5 inline-block rounded-full bg-accent px-6 py-2.5 text-[15px] font-semibold text-on-accent">
+          <Link href="/login" className="press mt-5 inline-block rounded-full bg-accent px-6 py-2.5 text-[15px] font-semibold text-on-accent">
             {t("signIn")}
           </Link>
         </div>
@@ -64,13 +64,13 @@ export default function ProfilePage() {
           {t("editProfile")}
         </Button>
         {profile.is_moderator && (
-          <Link href="/moderation" className="rounded-full border border-line bg-surface px-4 py-2 text-[13px] font-semibold">
+          <Link href="/moderation" className="press rounded-full border border-line bg-surface px-4 py-2 text-[13px] font-semibold">
             {t("moderation")}
           </Link>
         )}
         <Link
           href="/settings"
-          className="ml-auto flex items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2 text-[13px] font-semibold"
+          className="press ml-auto flex items-center gap-1.5 rounded-full border border-line bg-surface px-4 py-2 text-[13px] font-semibold"
         >
           <GearIcon />
           {t("settings")}
@@ -85,7 +85,7 @@ export default function ProfilePage() {
 
 function SettingsLink({ label }: { label: string }) {
   return (
-    <Link href="/settings" aria-label={label} className="grid h-9 w-9 place-items-center rounded-full text-ink hover:bg-surface">
+    <Link href="/settings" aria-label={label} className="press grid h-9 w-9 place-items-center rounded-full text-ink hover:bg-surface active:bg-surface">
       <GearIcon />
     </Link>
   );

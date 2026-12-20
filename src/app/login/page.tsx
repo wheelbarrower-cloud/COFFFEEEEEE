@@ -82,7 +82,23 @@ export default function LoginPage() {
           </div>
           <form onSubmit={submit} className="space-y-4">
             <Field label={t("email")}>
-              <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={inputCls} />
+              <input
+                type="email"
+                required
+                autoComplete="email"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                enterKeyHint="next"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+                  e.preventDefault();
+                  e.currentTarget.form?.querySelector<HTMLInputElement>("input[type=password]")?.focus();
+                }}
+                className={inputCls}
+              />
             </Field>
             <Field label={t("password")} hint={mode === "up" ? t("passwordHint") : undefined}>
               <input
@@ -90,6 +106,7 @@ export default function LoginPage() {
                 required
                 minLength={8}
                 autoComplete={mode === "in" ? "current-password" : "new-password"}
+                enterKeyHint="go"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className={inputCls}

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Header } from "@/components/Header";
-import { Button, Field, Notice, inputCls } from "@/components/ui";
+import { Button, Field, Notice, inputCls, nextOnEnter } from "@/components/ui";
 import Link from "next/link";
 import {
   createChallenge,
@@ -195,7 +195,7 @@ function ChallengeForm() {
   }
 
   return (
-    <form onSubmit={save} className="mx-5 mb-8 space-y-3 rounded-[20px] border border-line bg-surface/60 p-4">
+    <form {...nextOnEnter} onSubmit={save} className="mx-5 mb-8 space-y-3 rounded-[20px] border border-line bg-surface/60 p-4">
       <h2 className="font-display text-[18px] font-semibold leading-6">{t("newChallenge")}</h2>
       <Field label={t("titleEn")}>
         <input required minLength={2} maxLength={80} value={v.title_en} onChange={set("title_en")} className={inputCls} />

@@ -100,7 +100,7 @@ export default function NotificationsPage() {
         <ul className="divide-y divide-line/70">
           {items?.map((n) => (
             <li key={n.id}>
-              <Link href={href(n)} className="flex items-center gap-3 py-3">
+              <Link href={href(n)} className="flex items-center gap-3 py-3 transition-opacity active:opacity-60">
                 {fromUs(n) ? (
                   <span className="font-display grid h-10 w-10 shrink-0 place-items-center rounded-full bg-accent text-[15px] font-semibold italic text-on-accent" aria-hidden>
                     C

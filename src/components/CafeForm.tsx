@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { errorKey, fetchMyCafe, saveMyCafe } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { CafeVerification } from "./CafeVerification";
-import { Button, Field, Notice, inputCls } from "./ui";
+import { Button, Field, Notice, inputCls, nextOnEnter } from "./ui";
 
 export function CafeForm({ ownerId }: { ownerId: string }) {
   const { t } = useI18n();
@@ -76,20 +76,20 @@ export function CafeForm({ ownerId }: { ownerId: string }) {
 
   return (
     <>
-      <form onSubmit={save} className="mx-5 mb-5 space-y-3 rounded-[20px] border border-line bg-surface/60 p-4">
+      <form {...nextOnEnter} onSubmit={save} className="mx-5 mb-5 space-y-3 rounded-[20px] border border-line bg-surface/60 p-4">
         <h2 className="font-display text-[18px] font-semibold leading-6">{t("yourCafe")}</h2>
         <Field label={t("cafeName")} hint={verifiedAt ? t("renameWarning") : undefined}>
-          <input required minLength={2} maxLength={60} value={v.name} onChange={set("name")} className={inputCls} />
+          <input required minLength={2} maxLength={60} value={v.name} onChange={set("name")} autoCapitalize="words" className={inputCls} />
         </Field>
         <Field label={t("description")}>
           <textarea maxLength={300} rows={2} value={v.description} onChange={set("description")} className={inputCls} />
         </Field>
         <div className="grid grid-cols-2 gap-3">
           <Field label={t("area")}>
-            <input maxLength={60} value={v.area} onChange={set("area")} className={inputCls} />
+            <input maxLength={60} value={v.area} onChange={set("area")} autoCapitalize="words" className={inputCls} />
           </Field>
           <Field label={t("city")}>
-            <input maxLength={60} value={v.city} onChange={set("city")} className={inputCls} />
+            <input maxLength={60} value={v.city} onChange={set("city")} autoCapitalize="words" className={inputCls} />
           </Field>
           <Field label={t("latitude")}>
             <input required inputMode="decimal" value={v.lat} onChange={set("lat")} className={inputCls} />
@@ -106,7 +106,7 @@ export function CafeForm({ ownerId }: { ownerId: string }) {
             <input type="time" value={v.closes_at} onChange={set("closes_at")} className={inputCls} />
           </Field>
           <Field label={t("discountPct")} hint={verifiedAt ? undefined : t("discountNeedsVerify")}>
-            <input type="number" min={1} max={50} value={v.discount_pct} onChange={set("discount_pct")} className={inputCls} />
+            <input type="number" inputMode="numeric" min={1} max={50} value={v.discount_pct} onChange={set("discount_pct")} className={inputCls} />
           </Field>
         </div>
         <Field label={t("discountNote")} hint={t("discountNoteHint")}>

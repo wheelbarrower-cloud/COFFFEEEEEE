@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Cropper, cropImage, type CropRect } from "@/components/Cropper";
 import { Header } from "@/components/Header";
 import { OfflineIcon } from "@/components/Icons";
-import { Button, Field, Notice, inputCls } from "@/components/ui";
+import { Button, Field, Notice, inputCls, nextOnEnter } from "@/components/ui";
 import { createPost, errorKey, fetchActiveChallenge, fetchCafes, uploadMedia, type Challenge } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { METHODS, ROASTS } from "@/lib/coffee";
@@ -150,6 +150,7 @@ export default function NewPostPage() {
     <>
       <Header title={t("newPostTitle")} />
       <form
+        {...nextOnEnter}
         onSubmit={(e) => {
           e.preventDefault();
           publish();
@@ -203,10 +204,10 @@ export default function NewPostPage() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Field label={t("beans")}>
-              <input maxLength={60} value={coffee.beans} onChange={(e) => setCoffee({ ...coffee, beans: e.target.value })} placeholder={t("eg", { v: "Ethiopia Guji" })} className={inputCls} />
+              <input maxLength={60} value={coffee.beans} onChange={(e) => setCoffee({ ...coffee, beans: e.target.value })} placeholder={t("eg", { v: "Ethiopia Guji" })} autoCapitalize="words" className={inputCls} />
             </Field>
             <Field label={t("roaster")}>
-              <input maxLength={60} value={coffee.roaster} onChange={(e) => setCoffee({ ...coffee, roaster: e.target.value })} className={inputCls} />
+              <input maxLength={60} value={coffee.roaster} onChange={(e) => setCoffee({ ...coffee, roaster: e.target.value })} autoCapitalize="words" className={inputCls} />
             </Field>
             <Field label={t("method")}>
               <select value={coffee.method} onChange={(e) => setCoffee({ ...coffee, method: e.target.value })} className={inputCls}>
@@ -230,7 +231,7 @@ export default function NewPostPage() {
             </Field>
           </div>
           <Field label={t("origin")}>
-            <input maxLength={60} value={coffee.origin} onChange={(e) => setCoffee({ ...coffee, origin: e.target.value })} className={inputCls} />
+            <input maxLength={60} value={coffee.origin} onChange={(e) => setCoffee({ ...coffee, origin: e.target.value })} autoCapitalize="words" className={inputCls} />
           </Field>
         </section>
 
@@ -278,7 +279,7 @@ export default function NewPostPage() {
               </select>
             </Field>
             <Field label={t("place")}>
-              <input maxLength={80} value={place} onChange={(e) => setPlace(e.target.value)} placeholder={t("eg", { v: "Kraków" })} className={inputCls} />
+              <input maxLength={80} value={place} onChange={(e) => setPlace(e.target.value)} placeholder={t("eg", { v: "Kraków" })} autoCapitalize="words" className={inputCls} />
             </Field>
           </div>
           {challenge && (

@@ -1,4 +1,5 @@
 // Data access for Supabase. Every function here assumes backendOn is true.
+import { forgetFeed } from "./feed-cache";
 import { formatDuration } from "./media";
 import { posts as samplePosts, cafes as sampleCafes, type Cafe, type Post } from "./sample-data";
 import { mediaUrl, sb } from "./supabase";
@@ -207,6 +208,7 @@ export async function addComment(postId: string, body: string) {
 export async function deletePost(postId: string) {
   const { error } = await sb().from("posts").delete().eq("id", postId);
   if (error) throw error;
+  forgetFeed();
 }
 
 export async function report(targetType: "post" | "comment" | "review" | "profile", targetId: string, reason: ReportReason) {
@@ -220,6 +222,7 @@ export async function setBlock(userId: string, on: boolean) {
     ? await sb().from("blocks").insert({ blocked_id: userId })
     : await sb().from("blocks").delete().eq("blocker_id", me).eq("blocked_id", userId);
   if (error && error.code !== "23505") throw error;
+  forgetFeed();
 }
 
 export async function setFollow(userId: string, on: boolean) {
@@ -399,6 +402,7 @@ export async function createPost(values: {
 } & Partial<CoffeeFields>) {
   const { error } = await sb().from("posts").insert(values);
   if (error) throw error;
+  forgetFeed(); // so the new post shows at the top
 }
 
 export type OpenReport = {

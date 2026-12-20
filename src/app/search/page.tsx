@@ -52,8 +52,14 @@ export default function SearchPage() {
           autoFocus
           value={q}
           onChange={(e) => setQ(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
           placeholder={t("searchHint")}
           aria-label={t("search")}
+          enterKeyHint="search"
+          autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
           className={inputCls}
         />
         {!backendOn && (
@@ -110,7 +116,7 @@ export default function SearchPage() {
               <ul className="px-5 pb-6">
                 {res.people.map((p) => (
                   <li key={p.id}>
-                    <Link href={`/u/${p.username}`} className="flex items-center gap-3 py-2">
+                    <Link href={`/u/${p.username}`} className="flex items-center gap-3 py-2 transition-opacity active:opacity-60">
                       <Avatar url={p.avatarUrl} size={40} />
                       <span className="min-w-0 flex-1">
                         <span className="block text-[15px] font-semibold leading-5">{p.name || p.username}</span>
@@ -130,7 +136,7 @@ export default function SearchPage() {
               <ul className="space-y-2 px-5 pb-6">
                 {res.cafes.map((c) => (
                   <li key={c.id}>
-                    <Link href={`/cafe/${c.id}`} className="block rounded-[16px] border border-line bg-surface px-4 py-3">
+                    <Link href={`/cafe/${c.id}`} className="press block rounded-[16px] border border-line bg-surface px-4 py-3">
                       <span className="font-display block text-[17px] font-semibold leading-6">
                         {c.name} {c.verified && <VerifiedBadge label={t("verifiedCafe")} />}
                       </span>

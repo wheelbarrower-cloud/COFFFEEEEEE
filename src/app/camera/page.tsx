@@ -155,7 +155,7 @@ export default function CameraPage() {
     <div className="flex min-h-full flex-col text-on-accent" style={{ background: DARK }}>
       {/* top bar: close, mode, streak */}
       <div className="flex items-center gap-2 px-4 pb-3 pt-[calc(0.875rem+env(safe-area-inset-top))]">
-        <Link href="/" aria-label={t("feed")} className="grid h-8 w-8 place-items-center rounded-full bg-white/10 text-[18px] leading-none">
+        <Link href="/" aria-label={t("feed")} className="press grid h-8 w-8 place-items-center rounded-full bg-white/10 text-[18px] leading-none">
           ×
         </Link>
         <div role="tablist" className="mx-auto flex rounded-full bg-white/10 p-0.5 text-[12px] font-medium">

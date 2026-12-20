@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { addComment, deletePost, errorKey, fetchBeanAverages, fetchComments, type BeanAverages, report, setBlock, setLike, setSave, type Comment, type FeedPost, type ReportReason } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { fmtSeconds } from "@/lib/coffee";
+import { rememberPost } from "@/lib/feed-cache";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { useSaved } from "@/lib/saved";
 import { backendOn } from "@/lib/supabase";
@@ -130,6 +131,14 @@ export function PostCard({ post, onRemoved }: { post: FeedPost; onRemoved?: (id:
   const [note, setNote] = useState<string | null>(null);
   const [commentError, setCommentError] = useState<string | null>(null);
 
+  const [hearts, setHearts] = useState<{ id: number; x: number; y: number; tilt: number }[]>([]);
+  const lastTap = useRef(0);
+
+  // the kept feed shows these when you come back to it
+  useEffect(() => {
+    rememberPost(post.id, { liked, likes, saved: savedOn, comments: commentCount });
+  }, [post.id, liked, likes, savedOn, commentCount]);
+
   const isSaved = live ? savedOn : localSaved.ids.includes(post.id);
   const title = typeof post.title === "string" ? post.title : post.title[locale];
   const mine = live && user?.id === post.authorId;
@@ -197,36 +206,65 @@ export function PostCard({ post, onRemoved }: { post: FeedPost; onRemoved?: (id:
     } catch {}
   }
 
-  async function doReport(reason: ReportReason) {
+  async function doReport(reason: ReportReason, closeSheet: () => void) {
+    closeSheet();
     try {
       await report("post", post.id, reason);
       setNote(t("reported"));
     } catch (err) {
       setNote(t(errorKey(err)));
     }
-    setSheet(null);
   }
 
-  async function doBlock() {
+  async function doBlock(closeSheet: () => void) {
     if (!post.authorId) return;
+    closeSheet();
     await setBlock(post.authorId, true).catch(() => {});
-    setSheet(null);
     onRemoved?.(post.id, post.authorId);
   }
 
-  async function doDelete() {
+  async function doDelete(closeSheet: () => void) {
+    closeSheet();
     await deletePost(post.id).catch(() => {});
-    setSheet(null);
     onRemoved?.(post.id);
   }
 
+  // two quick taps on the picture like the post, with a heart where the finger was
+  function onTap(e: React.MouseEvent<HTMLElement>) {
+    if ((e.target as HTMLElement).closest("button, a")) return;
+    if (e.timeStamp - lastTap.current > 320) {
+      lastTap.current = e.timeStamp;
+      return;
+    }
+    lastTap.current = 0;
+    if (needsAccount()) return;
+    const box = e.currentTarget.getBoundingClientRect();
+    const heart = { id: e.timeStamp, x: e.clientX - box.left, y: e.clientY - box.top, tilt: Math.round(Math.random() * 24 - 12) };
+    setHearts((h) => [...h, heart]);
+    if (!liked) toggleLike();
+  }
+
+  const sheetTitle =
+    sheet === "comments" ? `${t("comments")} · ${commentCount}` : sheet === "more" ? t("more") : sheet === "report" ? t("reportTitle") : t("coffee");
+
   return (
     <section
-      className="relative h-full snap-start overflow-hidden text-on-accent"
+      className="relative h-full snap-start select-none overflow-hidden text-on-accent [-webkit-touch-callout:none]"
       style={{ background: post.sample?.bg ?? "#3b1d10" }}
-      onDoubleClick={() => !liked && toggleLike()}
+      onClick={onTap}
     >
       <Media post={post} />
+      {hearts.map((h) => (
+        <span
+          key={h.id}
+          aria-hidden
+          className="heart-pop pointer-events-none absolute z-10 text-on-accent drop-shadow-[0_8px_18px_rgba(0,0,0,0.35)] [&_svg]:h-24 [&_svg]:w-24"
+          style={{ left: h.x, top: h.y, "--tilt": `${h.tilt}deg` } as React.CSSProperties}
+          onAnimationEnd={() => setHearts((all) => all.filter((x) => x.id !== h.id))}
+        >
+          <HeartIcon filled />
+        </span>
+      ))}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/30 to-transparent" />
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/50 to-transparent" />
 
@@ -235,7 +273,7 @@ export function PostCard({ post, onRemoved }: { post: FeedPost; onRemoved?: (id:
           {post.kind === "video" ? [t("video"), post.duration].filter(Boolean).join(" · ") : t("photo")}
         </span>
         {post.challengeId && (
-          <Link href="/challenge" className="mr-auto ml-2 rounded-full bg-accent/85 px-2.5 py-1 text-[12px] font-medium leading-4 text-on-accent backdrop-blur">
+          <Link href="/challenge" className="press mr-auto ml-2 rounded-full bg-accent/85 px-2.5 py-1 text-[12px] font-medium leading-4 text-on-accent backdrop-blur">
             {t("challenge")}
           </Link>
         )}
@@ -292,119 +330,76 @@ export function PostCard({ post, onRemoved }: { post: FeedPost; onRemoved?: (id:
         {note && <p className="mt-2 inline-block rounded-full bg-bg/90 px-3 py-1 text-[12px] text-ink">{note}</p>}
       </div>
 
-      {sheet === "comments" && (
-        <Sheet title={`${t("comments")} · ${commentCount}`} onClose={() => setSheet(null)}>
-          <ul className="min-h-16 flex-1 space-y-3 overflow-y-auto px-6 py-2">
-            {comments === null && <li className="text-[13px] text-ink-muted">{t("loading")}</li>}
-            {comments?.length === 0 && <li className="text-[13px] leading-[18px] text-ink-muted">{t("noComments")}</li>}
-            {comments?.map((c) => (
-              <li key={c.id} className="text-[15px]">
-                <span className="font-semibold">{c.author}</span> {c.body}
-              </li>
-            ))}
-          </ul>
-          {commentError && !post.commentsOff && (
-            <p role="alert" className="border-t border-line px-6 pt-3 text-[13px] leading-[18px] text-red-800">
-              {commentError}
-            </p>
-          )}
-          {post.commentsOff ? (
-            <p className="border-t border-line px-6 py-3 text-[13px] leading-[18px] text-ink-muted">{t("errCommentsOff")}</p>
-          ) : (
-            <form onSubmit={submit} className={`flex gap-2 px-6 py-3 ${commentError ? "" : "border-t border-line"}`}>
-              <input
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                maxLength={500}
-                placeholder={t("addComment")}
-                aria-label={t("addComment")}
-                className="min-w-0 flex-1 rounded-full border border-line bg-surface px-4 py-2 text-[15px] outline-none placeholder:text-ink-muted focus:border-accent"
-              />
-              <button type="submit" className="rounded-full bg-accent px-4 py-2 text-[15px] font-semibold text-on-accent">
-                {t("post")}
-              </button>
-            </form>
-          )}
-        </Sheet>
-      )}
-
-      {sheet === "more" && (
-        <Sheet title={t("more")} onClose={() => setSheet(null)}>
-          <div className="flex flex-col px-3 pb-4">
-            {mine ? (
-              <button type="button" onClick={doDelete} className="rounded-[12px] px-3 py-3 text-left text-[15px] font-medium text-red-800 hover:bg-surface">
-                {t("deletePost")}
-              </button>
-            ) : (
-              <>
-                <button type="button" onClick={() => setSheet("report")} className="rounded-[12px] px-3 py-3 text-left text-[15px] font-medium hover:bg-surface">
-                  {t("report")}
-                </button>
-                <button type="button" onClick={doBlock} className="rounded-[12px] px-3 py-3 text-left text-[15px] font-medium hover:bg-surface">
-                  {t("blockAuthor", { name: post.author })}
-                </button>
-              </>
-            )}
-          </div>
-        </Sheet>
-      )}
-
-
-      {sheet === "coffee" && post.coffee && (
-        <Sheet title={t("coffee")} onClose={() => setSheet(null)}>
-          <div className="space-y-4 overflow-y-auto px-6 pb-6 text-[14px] leading-5">
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
-              {(
-                [
-                  [t("beans"), post.coffee.beans],
-                  [t("roaster"), post.coffee.roaster],
-                  [t("origin"), post.coffee.origin],
-                  [t("roast"), post.coffee.roast && t(post.coffee.roast === "light" ? "roastLight" : post.coffee.roast === "medium" ? "roastMedium" : "roastDark")],
-                  [t("method"), post.coffee.method && t(`m_${post.coffee.method}` as MessageKey)],
-                  [t("beanRating"), post.coffee.bean_rating && "★".repeat(post.coffee.bean_rating)],
-                ] as [string, string | null][]
-              )
-                .filter(([, v]) => v)
-                .map(([k, v]) => (
-                  <div key={k}>
-                    <dt className="text-[12px] text-ink-muted">{k}</dt>
-                    <dd className="font-medium">{v}</dd>
-                  </div>
-                ))}
-            </dl>
-            {Boolean(post.coffee.dose_g || post.coffee.yield_g || post.coffee.brew_time_s || post.coffee.temp_c) && (
-              <div className="rounded-[14px] bg-surface p-3">
-                <p className="text-[12px] font-medium text-ink-muted">{t("recipe")}</p>
-                <p className="font-medium">
-                  {[
-                    post.coffee.dose_g && post.coffee.yield_g
-                      ? `${post.coffee.dose_g} g → ${post.coffee.yield_g} g (1:${(post.coffee.yield_g / post.coffee.dose_g).toLocaleString(locale, { maximumFractionDigits: 1 })})`
-                      : (post.coffee.dose_g || post.coffee.yield_g) && `${post.coffee.dose_g || post.coffee.yield_g} g`,
-                    post.coffee.brew_time_s && fmtSeconds(post.coffee.brew_time_s),
-                    post.coffee.temp_c && `${post.coffee.temp_c}°C`,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-              </div>
-            )}
-            {post.coffee.beans && (
-              <div className="rounded-[14px] border border-line p-3">
-                <p className="text-[12px] font-medium text-ink-muted">
-                  {t("communityAvg")}
-                  {avg ? ` · ${t("basedOn", { n: avg.posts })}` : ""}
-                </p>
-                {avg === undefined ? (
-                  <p className="text-ink-muted">{t("loading")}</p>
-                ) : avg ? (
-                  <dl className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1">
+      {sheet && (
+        <Sheet title={sheetTitle} onClose={() => setSheet(null)}>
+          {(close) => (
+            <>
+              {sheet === "comments" && (
+                <>
+                  <ul className="min-h-16 flex-1 space-y-3 overflow-y-auto overscroll-contain px-6 py-2">
+                    {comments === null && <li className="text-[13px] text-ink-muted">{t("loading")}</li>}
+                    {comments?.length === 0 && <li className="text-[13px] leading-[18px] text-ink-muted">{t("noComments")}</li>}
+                    {comments?.map((c) => (
+                      <li key={c.id} className="text-[15px]">
+                        <span className="font-semibold">{c.author}</span> {c.body}
+                      </li>
+                    ))}
+                  </ul>
+                  {commentError && !post.commentsOff && (
+                    <p role="alert" className="border-t border-line px-6 pt-3 text-[13px] leading-[18px] text-red-800">
+                      {commentError}
+                    </p>
+                  )}
+                  {post.commentsOff ? (
+                    <p className="border-t border-line px-6 py-3 text-[13px] leading-[18px] text-ink-muted">{t("errCommentsOff")}</p>
+                  ) : (
+                    <form onSubmit={submit} className={`flex gap-2 px-6 py-3 ${commentError ? "" : "border-t border-line"}`}>
+                      <input
+                        value={draft}
+                        onChange={(e) => setDraft(e.target.value)}
+                        maxLength={500}
+                        placeholder={t("addComment")}
+                        aria-label={t("addComment")}
+                        enterKeyHint="send"
+                        autoComplete="off"
+                        className="min-w-0 flex-1 rounded-full border border-line bg-surface px-4 py-2 text-[16px] outline-none placeholder:text-ink-muted focus:border-accent"
+                      />
+                      <button type="submit" className="rounded-full bg-accent px-4 py-2 text-[15px] font-semibold text-on-accent">
+                        {t("post")}
+                      </button>
+                    </form>
+                  )}
+                </>
+              )}
+              {sheet === "more" && (
+                <div className="flex flex-col px-3 pb-4">
+                  {mine ? (
+                    <button type="button" onClick={() => doDelete(close)} className="rounded-[12px] px-3 py-3 text-left text-[15px] font-medium text-red-800 hover:bg-surface active:scale-100 active:bg-surface">
+                      {t("deletePost")}
+                    </button>
+                  ) : (
+                    <>
+                      <button type="button" onClick={() => setSheet("report")} className="rounded-[12px] px-3 py-3 text-left text-[15px] font-medium hover:bg-surface active:scale-100 active:bg-surface">
+                        {t("report")}
+                      </button>
+                      <button type="button" onClick={() => doBlock(close)} className="rounded-[12px] px-3 py-3 text-left text-[15px] font-medium hover:bg-surface active:scale-100 active:bg-surface">
+                        {t("blockAuthor", { name: post.author })}
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+              {sheet === "coffee" && post.coffee && (
+                <div className="space-y-4 overflow-y-auto overscroll-contain px-6 pb-6 text-[14px] leading-5">
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
                     {(
                       [
-                        [t("beanRating"), avg.rating && `${Number(avg.rating).toLocaleString(locale)} / 5`],
-                        [t("dose"), avg.dose_g && `${Number(avg.dose_g).toLocaleString(locale)} g`],
-                        [t("ratio"), avg.ratio && `1:${Number(avg.ratio).toLocaleString(locale)}`],
-                        [t("brewTime"), avg.brew_time_s && fmtSeconds(Number(avg.brew_time_s))],
-                        [t("temp"), avg.temp_c && `${avg.temp_c}°C`],
+                        [t("beans"), post.coffee.beans],
+                        [t("roaster"), post.coffee.roaster],
+                        [t("origin"), post.coffee.origin],
+                        [t("roast"), post.coffee.roast && t(post.coffee.roast === "light" ? "roastLight" : post.coffee.roast === "medium" ? "roastMedium" : "roastDark")],
+                        [t("method"), post.coffee.method && t(`m_${post.coffee.method}` as MessageKey)],
+                        [t("beanRating"), post.coffee.bean_rating && "★".repeat(post.coffee.bean_rating)],
                       ] as [string, string | null][]
                     )
                       .filter(([, v]) => v)
@@ -415,21 +410,65 @@ export function PostCard({ post, onRemoved }: { post: FeedPost; onRemoved?: (id:
                         </div>
                       ))}
                   </dl>
-                ) : null}
-              </div>
-            )}
-          </div>
-        </Sheet>
-      )}
-      {sheet === "report" && (
-        <Sheet title={t("reportTitle")} onClose={() => setSheet(null)}>
-          <div className="flex flex-col px-3 pb-4">
-            {REASONS.map(([r, key]) => (
-              <button key={r} type="button" onClick={() => doReport(r)} className="rounded-[12px] px-3 py-3 text-left text-[15px] hover:bg-surface">
-                {t(key)}
-              </button>
-            ))}
-          </div>
+                  {Boolean(post.coffee.dose_g || post.coffee.yield_g || post.coffee.brew_time_s || post.coffee.temp_c) && (
+                    <div className="rounded-[14px] bg-surface p-3">
+                      <p className="text-[12px] font-medium text-ink-muted">{t("recipe")}</p>
+                      <p className="font-medium">
+                        {[
+                          post.coffee.dose_g && post.coffee.yield_g
+                            ? `${post.coffee.dose_g} g → ${post.coffee.yield_g} g (1:${(post.coffee.yield_g / post.coffee.dose_g).toLocaleString(locale, { maximumFractionDigits: 1 })})`
+                            : (post.coffee.dose_g || post.coffee.yield_g) && `${post.coffee.dose_g || post.coffee.yield_g} g`,
+                          post.coffee.brew_time_s && fmtSeconds(post.coffee.brew_time_s),
+                          post.coffee.temp_c && `${post.coffee.temp_c}°C`,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    </div>
+                  )}
+                  {post.coffee.beans && (
+                    <div className="rounded-[14px] border border-line p-3">
+                      <p className="text-[12px] font-medium text-ink-muted">
+                        {t("communityAvg")}
+                        {avg ? ` · ${t("basedOn", { n: avg.posts })}` : ""}
+                      </p>
+                      {avg === undefined ? (
+                        <p className="text-ink-muted">{t("loading")}</p>
+                      ) : avg ? (
+                        <dl className="mt-1 grid grid-cols-2 gap-x-4 gap-y-1">
+                          {(
+                            [
+                              [t("beanRating"), avg.rating && `${Number(avg.rating).toLocaleString(locale)} / 5`],
+                              [t("dose"), avg.dose_g && `${Number(avg.dose_g).toLocaleString(locale)} g`],
+                              [t("ratio"), avg.ratio && `1:${Number(avg.ratio).toLocaleString(locale)}`],
+                              [t("brewTime"), avg.brew_time_s && fmtSeconds(Number(avg.brew_time_s))],
+                              [t("temp"), avg.temp_c && `${avg.temp_c}°C`],
+                            ] as [string, string | null][]
+                          )
+                            .filter(([, v]) => v)
+                            .map(([k, v]) => (
+                              <div key={k}>
+                                <dt className="text-[12px] text-ink-muted">{k}</dt>
+                                <dd className="font-medium">{v}</dd>
+                              </div>
+                            ))}
+                        </dl>
+                      ) : null}
+                    </div>
+                  )}
+                </div>
+              )}
+              {sheet === "report" && (
+                <div className="flex flex-col px-3 pb-4">
+                  {REASONS.map(([r, key]) => (
+                    <button key={r} type="button" onClick={() => doReport(r, close)} className="rounded-[12px] px-3 py-3 text-left text-[15px] hover:bg-surface active:scale-100 active:bg-surface">
+                      {t(key)}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
         </Sheet>
       )}
     </section>

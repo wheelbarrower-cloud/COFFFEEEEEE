@@ -25,7 +25,7 @@ export default function PostPage() {
       <div className="grid h-full place-items-center px-8 text-center">
         <div>
           <p className="text-[15px] text-ink-muted">{t("postNotFound")}</p>
-          <Link href="/" className="mt-4 inline-block rounded-full bg-accent px-5 py-2.5 text-[15px] font-semibold text-on-accent">
+          <Link href="/" className="press mt-4 inline-block rounded-full bg-accent px-5 py-2.5 text-[15px] font-semibold text-on-accent">
             {t("feed")}
           </Link>
         </div>

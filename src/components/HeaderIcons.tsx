@@ -10,7 +10,8 @@ export function HeaderIcons({ onDark = false }: { onDark?: boolean }) {
   const { t } = useI18n();
   const unread = useUnread();
   if (!backendOn) return null;
-  const cls = `relative grid h-8 w-8 place-items-center rounded-full ${onDark ? "text-on-accent" : "text-ink"}`;
+  // 32px icons with a 44px touch area around them
+  const cls = `relative grid h-8 w-8 place-items-center rounded-full transition-transform after:absolute after:-inset-1.5 active:scale-90 ${onDark ? "text-on-accent" : "text-ink"}`;
   return (
     <>
       <Link href="/search" aria-label={t("search")} className={cls}>
