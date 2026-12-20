@@ -90,3 +90,31 @@ These steps are for trying the backend from your computer. For the public launch
 ### Run Supabase on your computer instead
 
 With Docker installed: `npx supabase start` starts a local Supabase with the tables and sample cafés already in place, and prints the URL and publishable key to put in `.env.local`.
+
+## Tests
+
+GitHub runs these on every pull request and on every push to `main` (see [`.github/workflows/ci.yml`](.github/workflows/ci.yml)):
+
+- **Lint and types:** `npm run lint` and `npm run typecheck`.
+- **Sample data:** a build without Supabase keys, checked with Playwright: every screen opens without errors, the feed keeps loading, onboarding, settings and the offline bar work.
+- **End to end:** a build pointed at a local Supabase, checked by test people who sign up, post photos and videos, like, comment, follow, block, report, review cafés, join the weekly challenge, use discounts, moderate, post offline, download their data and delete their account. The tests also check the database to see that the app saved the right thing.
+
+To run them on your computer (needs Docker for Supabase):
+
+```bash
+npx playwright install chromium   # once
+
+# sample data
+npm run build
+npm run test:sample
+
+# end to end
+npx supabase start
+npx supabase db reset             # the tests need a fresh database each run
+NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 \
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<publishable key from npx supabase status> \
+npm run build
+npm run test:e2e
+```
+
+Both start the app on port 3000 themselves, or use the one already running there. The tests live in [`e2e/`](e2e).

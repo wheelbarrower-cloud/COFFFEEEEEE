@@ -43,6 +43,7 @@ export default function CameraPage() {
   const [filter, setFilter] = useState(FILTERS[0]);
   const [torch, setTorch] = useState<boolean | null>(null); // null = not supported
   const [photo, setPhoto] = useState<{ url: string; blob: Blob } | null>(null);
+  const [frames, setFrames] = useState(false); // the viewfinder shows a picture, so a photo can be taken
   const [streak, setStreak] = useState(0);
   const tilt = useTilt(status === "live");
 
@@ -62,6 +63,7 @@ export default function CameraPage() {
     const DOE = DeviceOrientationEvent as unknown as { requestPermission?: () => Promise<string> };
     DOE.requestPermission?.().catch(() => {});
     stop();
+    setFrames(false);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: face, width: { ideal: 1440 }, height: { ideal: 1440 } },
@@ -190,6 +192,7 @@ export default function CameraPage() {
               ref={videoRef}
               playsInline
               muted
+              onLoadedData={() => setFrames(true)}
               className="h-full w-full object-cover"
               style={{ filter: filter.css, transform: facing === "user" ? "scaleX(-1)" : undefined }}
             />
@@ -300,8 +303,9 @@ export default function CameraPage() {
             <button
               type="button"
               onClick={() => (status === "live" ? capture() : start())}
+              disabled={status === "live" && !frames}
               aria-label={status === "live" ? t("cameraCapture") : t("cameraStart")}
-              className="grid h-[72px] w-[72px] place-items-center rounded-full border-[3px] border-bg"
+              className="grid h-[72px] w-[72px] place-items-center rounded-full border-[3px] border-bg transition-opacity disabled:opacity-50"
             >
               <span className="h-[58px] w-[58px] rounded-full bg-bg" />
             </button>

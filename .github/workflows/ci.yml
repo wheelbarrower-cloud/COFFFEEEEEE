@@ -1,0 +1,70 @@
+# Runs on every pull request and on every push to main.
+name: Checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, types and sample-data tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Build without Supabase keys (sample data)
+        run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --project=sample
+      - uses: actions/upload-artifact@v5
+        if: ${{ failure() }}
+        with:
+          name: sample-test-report
+          path: playwright-report/
+          retention-days: 14
+
+  e2e:
+    name: End-to-end tests with Supabase
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: npm ci
+      - name: Start Supabase (database, auth, storage, functions)
+        run: supabase start -x realtime,imgproxy,postgres-meta,studio,logflare,vector,supavisor
+      - name: Build against the local Supabase
+        run: |
+          status="$(supabase status -o json)"
+          export NEXT_PUBLIC_SUPABASE_URL="$(jq -r .API_URL <<< "$status")"
+          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$(jq -r .PUBLISHABLE_KEY <<< "$status")"
+          npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --project=backend
+      - uses: actions/upload-artifact@v5
+        if: ${{ failure() }}
+        with:
+          name: e2e-test-report
+          path: playwright-report/
+          retention-days: 14

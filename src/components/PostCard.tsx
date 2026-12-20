@@ -97,7 +97,8 @@ function Media({ post }: { post: FeedPost }) {
   );
 }
 
-export function PostCard({ post, onRemoved }: { post: FeedPost; onRemoved?: (id: string) => void }) {
+/** onRemoved gets the author's id too when they were blocked, so the list can drop all their posts. */
+export function PostCard({ post, onRemoved }: { post: FeedPost; onRemoved?: (id: string, blockedAuthor?: string) => void }) {
   const { t, locale } = useI18n();
   const router = useRouter();
   const { user } = useAuth();
@@ -115,6 +116,7 @@ export function PostCard({ post, onRemoved }: { post: FeedPost; onRemoved?: (id:
   const [commentCount, setCommentCount] = useState(post.comments);
   const [draft, setDraft] = useState("");
   const [note, setNote] = useState<string | null>(null);
+  const [commentError, setCommentError] = useState<string | null>(null);
 
   const isSaved = live ? savedOn : localSaved.ids.includes(post.id);
   const title = typeof post.title === "string" ? post.title : post.title[locale];
@@ -159,11 +161,12 @@ export function PostCard({ post, onRemoved }: { post: FeedPost; onRemoved?: (id:
         await addComment(post.id, body);
         setComments(await fetchComments(post.id));
       } catch (err) {
-        return setNote(t(errorKey(err)));
+        return setCommentError(t(errorKey(err)));
       }
     } else {
       setComments((c) => [...(c ?? []), { id: String(Date.now()), author: "you", body }]);
     }
+    setCommentError(null);
     setCommentCount((n) => n + 1);
     setDraft("");
   }
@@ -196,7 +199,7 @@ export function PostCard({ post, onRemoved }: { post: FeedPost; onRemoved?: (id:
     if (!post.authorId) return;
     await setBlock(post.authorId, true).catch(() => {});
     setSheet(null);
-    onRemoved?.(post.id);
+    onRemoved?.(post.id, post.authorId);
   }
 
   async function doDelete() {
@@ -289,10 +292,15 @@ export function PostCard({ post, onRemoved }: { post: FeedPost; onRemoved?: (id:
               </li>
             ))}
           </ul>
+          {commentError && !post.commentsOff && (
+            <p role="alert" className="border-t border-line px-6 pt-3 text-[13px] leading-[18px] text-red-800">
+              {commentError}
+            </p>
+          )}
           {post.commentsOff ? (
             <p className="border-t border-line px-6 py-3 text-[13px] leading-[18px] text-ink-muted">{t("errCommentsOff")}</p>
           ) : (
-            <form onSubmit={submit} className="flex gap-2 border-t border-line px-6 py-3">
+            <form onSubmit={submit} className={`flex gap-2 px-6 py-3 ${commentError ? "" : "border-t border-line"}`}>
               <input
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}

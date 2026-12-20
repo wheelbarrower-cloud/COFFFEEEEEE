@@ -60,9 +60,10 @@ export default function FeedPage() {
     if (el && el.scrollTop + el.clientHeight * 3 >= el.scrollHeight) loadMore();
   }, [loadMore]);
 
-  const removePost = useCallback((id: string) => {
-    pool.current = pool.current.filter((p) => p.id !== id);
-    setItems((cur) => cur.filter((i) => i.post.id !== id));
+  const removePost = useCallback((id: string, blockedAuthor?: string) => {
+    const keep = (p: FeedPost) => p.id !== id && !(blockedAuthor && p.authorId === blockedAuthor);
+    pool.current = pool.current.filter(keep);
+    setItems((cur) => cur.filter((i) => keep(i.post)));
   }, []);
 
   if (state === "loading")
