@@ -100,6 +100,11 @@ export type Cafe = {
   specialty: boolean;
   latLng: { lat: number; lng: number };
   reviews: { author: string; rating: number; text: string }[];
+  ownerId?: string | null;
+  city?: string | null;
+  description?: string | null;
+  discountNote?: string | null;
+  discountUntil?: string | null;
 };
 
 export const cafes: Cafe[] = [

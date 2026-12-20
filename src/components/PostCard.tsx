@@ -9,6 +9,7 @@ import { useI18n, type MessageKey } from "@/lib/i18n";
 import { useSaved } from "@/lib/saved";
 import { backendOn } from "@/lib/supabase";
 import { BookmarkIcon, ChatIcon, HeartIcon, ShareIcon } from "./Icons";
+import { HeaderIcons } from "./HeaderIcons";
 import { LanguageToggle } from "./LanguageToggle";
 import { LatteArt } from "./LatteArt";
 import { Sheet } from "./ui";
@@ -210,7 +211,15 @@ export function PostCard({ post, onRemoved }: { post: FeedPost; onRemoved?: (id:
         <span className="rounded-full bg-bg/90 px-2.5 py-1 text-[12px] font-medium leading-4 text-ink backdrop-blur">
           {post.kind === "video" ? [t("video"), post.duration].filter(Boolean).join(" · ") : t("photo")}
         </span>
-        <LanguageToggle onDark />
+        {post.challengeId && (
+          <Link href="/challenge" className="mr-auto ml-2 rounded-full bg-accent/85 px-2.5 py-1 text-[12px] font-medium leading-4 text-on-accent backdrop-blur">
+            {t("challenge")}
+          </Link>
+        )}
+        <div className="flex items-center gap-1">
+          <HeaderIcons onDark />
+          <LanguageToggle onDark />
+        </div>
       </div>
 
       <div className="absolute bottom-5 right-4 flex flex-col gap-3.5">
@@ -242,7 +251,17 @@ export function PostCard({ post, onRemoved }: { post: FeedPost; onRemoved?: (id:
           <p className="text-[12px] font-medium leading-4 opacity-90">@{post.author}</p>
         )}
         <h2 className="font-display mt-1 text-[20px] font-semibold leading-[26px] tracking-[-0.01em]">{title}</h2>
-        <p className="mt-1 text-[12px] leading-4 opacity-80">{[post.place, post.drink].filter(Boolean).join(" · ")}</p>
+        <p className="mt-1 text-[12px] leading-4 opacity-80">
+          {live && post.cafeId ? (
+            <Link href={`/cafe/${post.cafeId}`} className="hover:underline">
+              {post.place}
+            </Link>
+          ) : (
+            post.place
+          )}
+          {post.place && post.drink ? " · " : ""}
+          {post.drink}
+        </p>
         {note && <p className="mt-2 inline-block rounded-full bg-bg/90 px-3 py-1 text-[12px] text-ink">{note}</p>}
       </div>
 

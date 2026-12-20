@@ -56,10 +56,17 @@ What it covers:
 - **Safety:** report posts and profiles, block people (you stop seeing each other's posts, comments and reviews), automatic hiding after 3 reports from different people, a moderator page for open reports, and spam limits (10 posts an hour, 30 comments per 10 minutes, 10 reviews an hour, 20 reports an hour).
 - **Access rules:** people can only change their own things. Hidden flags, moderator status and ownership can't be changed from the app.
 
+Extras:
+
+- **Notifications** for likes, comments, follows and reviews of your café, with an unread badge on the bell. Blocked people never notify you, and liking or following again doesn't repeat a notification.
+- **Search** for people, cafés (name, district, city) and posts (title, drink, place).
+- **Café page** with description, reviews, posts tagged at the café, and the Crema Club discount: percentage, details and end date, plus a "show at the counter" screen with the member's username and today's date.
+- **Weekly challenge:** moderators create one from the moderation page; people join from the challenge page or tick it on New post, and entries are ranked by likes. Entries close when the challenge ends.
+
 ### Set it up
 
 1. Create a free project at [supabase.com](https://supabase.com).
-2. Create the tables. Either paste `supabase/migrations/20261220120000_init.sql` into the SQL editor and run it, or run `npx supabase link` then `npx supabase db push`. Optionally run `supabase/seed.sql` for three sample cafés in Kraków.
+2. Create the tables. Either paste each file in `supabase/migrations/` into the SQL editor and run them in order (oldest first), or run `npx supabase link` then `npx supabase db push`. Optionally run `supabase/seed.sql` for three sample cafés in Kraków.
 3. In **Project Settings > API keys**, copy the project URL and the publishable key into `.env.local` (see `.env.example`).
 4. In **Authentication > URL configuration**, set the site URL to `http://localhost:3000` for now (and add your real address when you deploy).
 5. For Google sign-in, turn on **Authentication > Sign In / Providers > Google** and add a Google OAuth client ID and secret.

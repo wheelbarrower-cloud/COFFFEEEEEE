@@ -19,6 +19,8 @@ export type FeedPost = {
   comments: number;
   liked: boolean;
   saved: boolean;
+  cafeId?: string | null;
+  challengeId?: string | null;
   /** present only for built-in sample posts */
   sample?: Post;
 };
@@ -49,7 +51,7 @@ export function sampleCafeList(): Cafe[] {
 }
 
 const POST_SELECT =
-  "id, kind, media_path, thumb_path, duration_s, title, drink, place, author_id, author:profiles!posts_author_id_fkey(username, avatar_path), likes(count), comments(count)";
+  "id, kind, media_path, thumb_path, duration_s, title, drink, place, author_id, cafe_id, challenge_id, author:profiles!posts_author_id_fkey(username, avatar_path), likes(count), comments(count)";
 
 type PostRow = {
   id: string;
@@ -61,6 +63,8 @@ type PostRow = {
   drink: string | null;
   place: string | null;
   author_id: string;
+  cafe_id: string | null;
+  challenge_id: string | null;
   author: { username: string; avatar_path: string | null } | null;
   likes: { count: number }[];
   comments: { count: number }[];
@@ -94,6 +98,8 @@ async function withMine(rows: PostRow[], userId?: string): Promise<FeedPost[]> {
     comments: r.comments[0]?.count ?? 0,
     liked: liked.has(r.id),
     saved: saved.has(r.id),
+    cafeId: r.cafe_id,
+    challengeId: r.challenge_id,
   }));
 }
 
@@ -207,6 +213,9 @@ export async function fetchRelationship(me: string, other: string) {
 
 type CafeRow = {
   id: string;
+  description?: string | null;
+  discount_note?: string | null;
+  discount_until?: string | null;
   owner_id: string | null;
   name: string;
   area: string | null;
@@ -232,6 +241,11 @@ export function rowToCafe(r: CafeRow): Cafe {
     specialty: r.specialty,
     latLng: { lat: r.lat, lng: r.lng },
     reviews: [],
+    ownerId: r.owner_id,
+    city: r.city,
+    description: r.description ?? null,
+    discountNote: r.discount_note ?? null,
+    discountUntil: r.discount_until ?? null,
   };
 }
 
@@ -292,6 +306,7 @@ export async function createPost(values: {
   drink: string | null;
   place: string | null;
   cafe_id: string | null;
+  challenge_id: string | null;
 }) {
   const { error } = await sb().from("posts").insert(values);
   if (error) throw error;
@@ -337,9 +352,174 @@ export async function moderate(reportId: string, action: "hide" | "restore" | "d
 }
 
 /** Friendly message key for a Supabase error. */
-export function errorKey(e: unknown): "errRateLimited" | "errAlreadyReviewed" | "errGeneric" {
+export function errorKey(e: unknown): "errRateLimited" | "errAlreadyReviewed" | "errChallengeClosed" | "errGeneric" {
   const err = e as { message?: string; code?: string };
   if (err?.message?.includes("rate_limited")) return "errRateLimited";
+  if (err?.message?.includes("challenge_closed")) return "errChallengeClosed";
   if (err?.code === "23505") return "errAlreadyReviewed";
   return "errGeneric";
+}
+
+export async function fetchPost(id: string, userId?: string) {
+  const { data, error } = await sb().from("posts").select(POST_SELECT).eq("id", id).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  return (await withMine([data as unknown as PostRow], userId))[0];
+}
+
+export async function fetchPostsByCafe(cafeId: string, userId?: string) {
+  const { data, error } = await sb()
+    .from("posts")
+    .select(POST_SELECT)
+    .eq("cafe_id", cafeId)
+    .order("created_at", { ascending: false })
+    .limit(60);
+  if (error) throw error;
+  return withMine(data as unknown as PostRow[], userId);
+}
+
+export async function fetchCafe(id: string): Promise<Cafe | null> {
+  const { data, error } = await sb().from("cafe_stats").select("*").eq("id", id).maybeSingle();
+  if (error) throw error;
+  return data ? rowToCafe(data as CafeRow) : null;
+}
+
+// ---- weekly challenges ----
+
+export type Challenge = {
+  id: string;
+  title_en: string;
+  title_pl: string;
+  body_en: string | null;
+  body_pl: string | null;
+  starts_at: string;
+  ends_at: string;
+};
+
+export async function fetchActiveChallenge(): Promise<Challenge | null> {
+  const now = new Date().toISOString();
+  const { data } = await sb()
+    .from("challenges")
+    .select("*")
+    .lte("starts_at", now)
+    .gte("ends_at", now)
+    .order("starts_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return (data as Challenge) ?? null;
+}
+
+export async function fetchRecentChallenges(): Promise<Challenge[]> {
+  const { data } = await sb().from("challenges").select("*").order("starts_at", { ascending: false }).limit(10);
+  return (data as Challenge[]) ?? [];
+}
+
+/** Entries ranked by likes (ties: newest first). */
+export async function fetchChallengeEntries(challengeId: string, userId?: string) {
+  const { data, error } = await sb()
+    .from("posts")
+    .select(POST_SELECT)
+    .eq("challenge_id", challengeId)
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (error) throw error;
+  const posts = await withMine(data as unknown as PostRow[], userId);
+  return posts.sort((a, b) => b.likes - a.likes);
+}
+
+export async function createChallenge(values: Omit<Challenge, "id">) {
+  const { error } = await sb().from("challenges").insert(values);
+  if (error) throw error;
+}
+
+// ---- notifications ----
+
+export type Notification = {
+  id: string;
+  type: "like" | "comment" | "follow" | "review";
+  actor: string;
+  actorAvatar?: string;
+  postId: string | null;
+  postThumb?: string;
+  cafeId: string | null;
+  cafeName?: string;
+  body: string | null;
+  read: boolean;
+  createdAt: string;
+};
+
+export async function fetchNotifications(): Promise<Notification[]> {
+  const { data, error } = await sb()
+    .from("notifications")
+    .select(
+      "id, type, body, read_at, created_at, post_id, cafe_id, actor:profiles!notifications_actor_id_fkey(username, avatar_path), post:posts(thumb_path, media_path, kind), cafe:cafes(name)",
+    )
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (error) throw error;
+  type Row = {
+    id: string;
+    type: Notification["type"];
+    body: string | null;
+    read_at: string | null;
+    created_at: string;
+    post_id: string | null;
+    cafe_id: string | null;
+    actor: { username: string; avatar_path: string | null } | null;
+    post: { thumb_path: string | null; media_path: string; kind: string } | null;
+    cafe: { name: string } | null;
+  };
+  return (data as unknown as Row[]).map((n) => ({
+    id: n.id,
+    type: n.type,
+    actor: n.actor?.username ?? "someone",
+    actorAvatar: mediaUrl(n.actor?.avatar_path),
+    postId: n.post_id,
+    postThumb: mediaUrl(n.post?.thumb_path ?? (n.post?.kind === "photo" ? n.post.media_path : null)),
+    cafeId: n.cafe_id,
+    cafeName: n.cafe?.name,
+    body: n.body,
+    read: Boolean(n.read_at),
+    createdAt: n.created_at,
+  }));
+}
+
+export async function unreadCount(): Promise<number> {
+  const { count } = await sb().from("notifications").select("id", { count: "exact", head: true }).is("read_at", null);
+  return count ?? 0;
+}
+
+export async function markAllRead() {
+  await sb().from("notifications").update({ read_at: new Date().toISOString() }).is("read_at", null);
+}
+
+// ---- search ----
+
+export type SearchResults = {
+  people: { id: string; username: string; name: string | null; avatarUrl?: string; kind: string }[];
+  cafes: Cafe[];
+  posts: FeedPost[];
+};
+
+export async function search(q: string, userId?: string): Promise<SearchResults> {
+  // keep only characters that are safe inside a PostgREST filter
+  const term = q.replace(/[^\p{L}\p{N} ._-]/gu, " ").trim().slice(0, 40);
+  if (term.length < 2) return { people: [], cafes: [], posts: [] };
+  const like = `*${term}*`;
+  const [people, cafes, posts] = await Promise.all([
+    sb().from("profiles").select("id, username, display_name, avatar_path, kind").or(`username.ilike."${like}",display_name.ilike."${like}"`).limit(20),
+    sb().from("cafe_stats").select("*").or(`name.ilike."${like}",city.ilike."${like}",area.ilike."${like}"`).limit(20),
+    sb().from("posts").select(POST_SELECT).or(`title.ilike."${like}",drink.ilike."${like}",place.ilike."${like}"`).order("created_at", { ascending: false }).limit(30),
+  ]);
+  return {
+    people: ((people.data ?? []) as { id: string; username: string; display_name: string | null; avatar_path: string | null; kind: string }[]).map((p) => ({
+      id: p.id,
+      username: p.username,
+      name: p.display_name,
+      avatarUrl: mediaUrl(p.avatar_path),
+      kind: p.kind,
+    })),
+    cafes: ((cafes.data ?? []) as CafeRow[]).map(rowToCafe),
+    posts: await withMine((posts.data ?? []) as unknown as PostRow[], userId),
+  };
 }

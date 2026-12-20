@@ -5,16 +5,16 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Header } from "@/components/Header";
 import { Button, Field, Notice, inputCls } from "@/components/ui";
-import { createPost, errorKey, fetchCafes, uploadMedia } from "@/lib/api";
+import { createPost, errorKey, fetchActiveChallenge, fetchCafes, uploadMedia, type Challenge } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { clearDraft, peekDraft, type Draft } from "@/lib/draft";
+import { clearDraft, peekChallengeDraft, peekDraft, setChallengeDraft, type Draft } from "@/lib/draft";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS, compressImage, videoInfo } from "@/lib/media";
 import type { Cafe } from "@/lib/sample-data";
 import { backendOn } from "@/lib/supabase";
 
 export default function NewPostPage() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const { ready, user } = useAuth();
   const router = useRouter();
   const [draft] = useState<Draft | null>(() => peekDraft());
@@ -26,13 +26,20 @@ export default function NewPostPage() {
   const [cafes, setCafes] = useState<Cafe[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<MessageKey | null>(null);
+  const [challenge, setChallenge] = useState<Challenge | null>(null);
+  const [enter, setEnter] = useState(false);
 
   useEffect(() => {
     if (backendOn && ready && !user) router.replace("/login");
   }, [ready, user, router]);
 
   useEffect(() => {
-    if (backendOn) fetchCafes().then(setCafes).catch(() => {});
+    if (!backendOn) return;
+    fetchCafes().then(setCafes).catch(() => {});
+    fetchActiveChallenge().then((c) => {
+      setChallenge(c);
+      if (c && peekChallengeDraft() === c.id) setEnter(true);
+    });
   }, []);
 
   async function publish(e: React.FormEvent) {
@@ -67,8 +74,10 @@ export default function NewPostPage() {
         drink: drink.trim() || null,
         place: place.trim() || (cafe ? [cafe.name, cafe.area].filter(Boolean).join(", ") : null),
         cafe_id: cafeId || null,
+        challenge_id: enter && challenge ? challenge.id : null,
       });
       clearDraft();
+      setChallengeDraft(null);
       router.push("/");
     } catch (err) {
       setMsg(errorKey(err));
@@ -120,6 +129,12 @@ export default function NewPostPage() {
         <Field label={t("place")}>
           <input maxLength={80} value={place} onChange={(e) => setPlace(e.target.value)} placeholder="Kraków" className={inputCls} />
         </Field>
+        {challenge && (
+          <label className="flex items-start gap-3 rounded-[14px] bg-surface px-4 py-3 text-[14px] leading-5">
+            <input type="checkbox" checked={enter} onChange={(e) => setEnter(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#5a2e1a]" />
+            {t("enterChallenge", { title: locale === "pl" ? challenge.title_pl : challenge.title_en })}
+          </label>
+        )}
         {msg && <Notice>{t(msg)}</Notice>}
         <Button type="submit" disabled={busy || !draft || !backendOn || !user} className="w-full">
           {busy ? t("publishing") : t("publish")}

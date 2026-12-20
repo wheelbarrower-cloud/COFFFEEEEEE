@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { GOOGLE_MAPS_KEY, GoogleMap } from "@/components/GoogleMap";
@@ -189,6 +190,11 @@ export default function MapPage() {
                 >
                   {t("reviewsTitle")}
                 </button>
+                {backendOn && (
+                  <Link href={`/cafe/${current.id}`} className={chip(false)}>
+                    {t("openCafe")}
+                  </Link>
+                )}
               </div>
             </div>
           )}

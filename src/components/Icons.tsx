@@ -50,3 +50,15 @@ export const YouIcon = () => (
     <path d="M5 20a7 7 0 0 1 14 0" />
   </svg>
 );
+export const BellIcon = () => (
+  <svg {...base} className="h-5 w-5">
+    <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
+    <path d="M10 20a2 2 0 0 0 4 0" />
+  </svg>
+);
+export const SearchIcon = () => (
+  <svg {...base} className="h-5 w-5">
+    <circle cx="11" cy="11" r="6" />
+    <path d="M20 20l-4.5-4.5" />
+  </svg>
+);

@@ -12,3 +12,12 @@ export function peekDraft() {
 export function clearDraft() {
   draft = null;
 }
+
+// Set when someone taps "Join" on the weekly challenge, so New post can pre-select it.
+let challengeId: string | null = null;
+export function setChallengeDraft(id: string | null) {
+  challengeId = id;
+}
+export function peekChallengeDraft() {
+  return challengeId;
+}

@@ -8,7 +8,7 @@ import { Button, Field, Notice, inputCls } from "./ui";
 export function CafeForm({ ownerId }: { ownerId: string }) {
   const { t } = useI18n();
   const [id, setId] = useState<string | null>(null);
-  const [v, setV] = useState({ name: "", area: "", city: "", lat: "", lng: "", closes_at: "", discount_pct: "", specialty: false });
+  const [v, setV] = useState({ name: "", area: "", city: "", lat: "", lng: "", closes_at: "", discount_pct: "", specialty: false, description: "", discount_note: "", discount_until: "" });
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -25,12 +25,15 @@ export function CafeForm({ ownerId }: { ownerId: string }) {
         closes_at: c.closes_at?.slice(0, 5) ?? "",
         discount_pct: c.discount_pct ? String(c.discount_pct) : "",
         specialty: c.specialty,
+        description: c.description ?? "",
+        discount_note: c.discount_note ?? "",
+        discount_until: c.discount_until ?? "",
       });
     });
   }, [ownerId]);
 
-  const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement>) =>
-    setV((cur) => ({ ...cur, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
+  const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    setV((cur) => ({ ...cur, [k]: e.target instanceof HTMLInputElement && e.target.type === "checkbox" ? e.target.checked : e.target.value }));
 
   function locate() {
     navigator.geolocation?.getCurrentPosition((p) =>
@@ -52,6 +55,9 @@ export function CafeForm({ ownerId }: { ownerId: string }) {
         closes_at: v.closes_at || null,
         discount_pct: v.discount_pct ? Number(v.discount_pct) : null,
         specialty: v.specialty,
+        description: v.description || null,
+        discount_note: v.discount_note || null,
+        discount_until: v.discount_until || null,
       });
       if (!id) setId((await fetchMyCafe(ownerId))?.id ?? null);
       setMsg(t("saved_"));
@@ -67,6 +73,9 @@ export function CafeForm({ ownerId }: { ownerId: string }) {
       <h2 className="font-display text-[18px] font-semibold leading-6">{t("yourCafe")}</h2>
       <Field label={t("cafeName")}>
         <input required minLength={2} maxLength={60} value={v.name} onChange={set("name")} className={inputCls} />
+      </Field>
+      <Field label={t("description")}>
+        <textarea maxLength={300} rows={2} value={v.description} onChange={set("description")} className={inputCls} />
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label={t("area")}>
@@ -93,6 +102,12 @@ export function CafeForm({ ownerId }: { ownerId: string }) {
           <input type="number" min={1} max={50} value={v.discount_pct} onChange={set("discount_pct")} className={inputCls} />
         </Field>
       </div>
+      <Field label={t("discountNote")} hint={t("discountNoteHint")}>
+        <input maxLength={120} value={v.discount_note} onChange={set("discount_note")} className={inputCls} />
+      </Field>
+      <Field label={t("discountUntil")}>
+        <input type="date" value={v.discount_until} onChange={set("discount_until")} className={inputCls} />
+      </Field>
       <label className="flex items-center gap-3 text-[15px]">
         <input type="checkbox" checked={v.specialty} onChange={set("specialty")} className="h-4 w-4 accent-[#5a2e1a]" />
         {t("specialtyCoffee")}

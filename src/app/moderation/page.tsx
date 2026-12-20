@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Header } from "@/components/Header";
-import { Button, Notice } from "@/components/ui";
-import { fetchOpenReports, moderate, type OpenReport } from "@/lib/api";
+import { Button, Field, Notice, inputCls } from "@/components/ui";
+import { createChallenge, errorKey, fetchOpenReports, moderate, type OpenReport } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 
@@ -52,6 +52,60 @@ export default function ModerationPage() {
           </li>
         ))}
       </ul>
+      <ChallengeForm />
     </>
+  );
+}
+
+function ChallengeForm() {
+  const { t } = useI18n();
+  const [v, setV] = useState({ title_en: "", title_pl: "", body_en: "", body_pl: "", starts: "", ends: "" });
+  const [msg, setMsg] = useState<string | null>(null);
+  const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setV((c) => ({ ...c, [k]: e.target.value }));
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    try {
+      await createChallenge({
+        title_en: v.title_en,
+        title_pl: v.title_pl,
+        body_en: v.body_en || null,
+        body_pl: v.body_pl || null,
+        starts_at: new Date(v.starts).toISOString(),
+        ends_at: new Date(v.ends).toISOString(),
+      });
+      setMsg(t("saved_"));
+      setV({ title_en: "", title_pl: "", body_en: "", body_pl: "", starts: "", ends: "" });
+    } catch (err) {
+      setMsg(t(errorKey(err)));
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="mx-5 mb-8 space-y-3 rounded-[20px] border border-line bg-surface/60 p-4">
+      <h2 className="font-display text-[18px] font-semibold leading-6">{t("newChallenge")}</h2>
+      <Field label={t("titleEn")}>
+        <input required minLength={2} maxLength={80} value={v.title_en} onChange={set("title_en")} className={inputCls} />
+      </Field>
+      <Field label={t("titlePl")}>
+        <input required minLength={2} maxLength={80} value={v.title_pl} onChange={set("title_pl")} className={inputCls} />
+      </Field>
+      <Field label={t("bodyEn")}>
+        <textarea maxLength={400} rows={2} value={v.body_en} onChange={set("body_en")} className={inputCls} />
+      </Field>
+      <Field label={t("bodyPl")}>
+        <textarea maxLength={400} rows={2} value={v.body_pl} onChange={set("body_pl")} className={inputCls} />
+      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label={t("startsAt")}>
+          <input required type="datetime-local" value={v.starts} onChange={set("starts")} className={inputCls} />
+        </Field>
+        <Field label={t("endsAt")}>
+          <input required type="datetime-local" value={v.ends} onChange={set("ends")} className={inputCls} />
+        </Field>
+      </div>
+      {msg && <Notice>{msg}</Notice>}
+      <Button type="submit">{t("createChallenge")}</Button>
+    </form>
   );
 }
