@@ -1,6 +1,7 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useMounted } from "./mounted";
 
 export type Locale = "en" | "pl";
 
@@ -294,7 +295,8 @@ const dict = {
     general: "General",
     verifiedCafe: "Verified café",
     verifyTitle: "Verification",
-    verifyIntro: "Verified cafés get a badge, and their Cupshot discount shows to everyone. Send your tax ID (NIP) and we'll check it in the public business registers.",
+    verifyIntro:
+      "Verified cafés get a badge, and their Cupshot discount shows to everyone. Send your tax ID (NIP) and we'll check it in the public business registers.",
     verifySaveFirst: "Save your café first, then you can ask for verification.",
     nip: "Tax ID (NIP)",
     nipInvalid: "This tax ID isn't valid. Check the 10 digits.",
@@ -426,7 +428,8 @@ const dict = {
     themeLight: "Light",
     themeDark: "Dark",
     photoCredits: "Photo credits",
-    creditsIntro: "The sample photos come from Flickr, shared by their authors under the Creative Commons Attribution 2.0 licence. We cropped, resized and compressed them; some are also blurred for backgrounds.",
+    creditsIntro:
+      "The sample photos come from Flickr, shared by their authors under the Creative Commons Attribution 2.0 licence. We cropped, resized and compressed them; some are also blurred for backgrounds.",
     creditsPosts: "Posts",
     creditsCafes: "Cafés",
     creditsAvatars: "Profile pictures",
@@ -722,7 +725,8 @@ const dict = {
     general: "Ogólne",
     verifiedCafe: "Zweryfikowana kawiarnia",
     verifyTitle: "Weryfikacja",
-    verifyIntro: "Zweryfikowane kawiarnie dostają odznakę, a ich zniżka Cupshot jest widoczna dla wszystkich. Podaj NIP, a sprawdzimy go w publicznych rejestrach firm.",
+    verifyIntro:
+      "Zweryfikowane kawiarnie dostają odznakę, a ich zniżka Cupshot jest widoczna dla wszystkich. Podaj NIP, a sprawdzimy go w publicznych rejestrach firm.",
     verifySaveFirst: "Najpierw zapisz kawiarnię, potem poproś o weryfikację.",
     nip: "NIP",
     nipInvalid: "Ten NIP jest nieprawidłowy. Sprawdź 10 cyfr.",
@@ -758,7 +762,8 @@ const dict = {
     pushThisDevice: "Powiadomienia na tym urządzeniu",
     pushDeviceHint: "Polubienia, komentarze, zniżki kawiarni i codzienne przypomnienie, nawet gdy aplikacja jest zamknięta.",
     pushUnsupported: "Ta przeglądarka nie pokazuje powiadomień. Spróbuj Chrome, Edge, Firefox lub Safari.",
-    pushInstall: "Na iPhonie i iPadzie najpierw dodaj Cupshot do ekranu początkowego (Udostępnij, potem Do ekranu początkowego), otwórz aplikację stamtąd i włącz powiadomienia.",
+    pushInstall:
+      "Na iPhonie i iPadzie najpierw dodaj Cupshot do ekranu początkowego (Udostępnij, potem Do ekranu początkowego), otwórz aplikację stamtąd i włącz powiadomienia.",
     pushBlocked: "Powiadomienia z aplikacji Cupshot są zablokowane. Zezwól na nie w ustawieniach witryny w przeglądarce i wróć tutaj.",
     pushFailed: "Nie udało się zmienić powiadomień. Sprawdź połączenie i spróbuj ponownie.",
     pushActivity: "Polubienia, komentarze i nowi obserwujący",
@@ -854,7 +859,8 @@ const dict = {
     themeLight: "Jasny",
     themeDark: "Ciemny",
     photoCredits: "Autorzy zdjęć",
-    creditsIntro: "Przykładowe zdjęcia pochodzą z Flickra, gdzie autorzy udostępnili je na licencji Creative Commons Uznanie autorstwa 2.0. Przycięliśmy je, zmniejszyliśmy i skompresowaliśmy; niektóre są też rozmyte na tła.",
+    creditsIntro:
+      "Przykładowe zdjęcia pochodzą z Flickra, gdzie autorzy udostępnili je na licencji Creative Commons Uznanie autorstwa 2.0. Przycięliśmy je, zmniejszyliśmy i skompresowaliśmy; niektóre są też rozmyte na tła.",
     creditsPosts: "Posty",
     creditsCafes: "Kawiarnie",
     creditsAvatars: "Zdjęcia profilowe",
@@ -887,13 +893,19 @@ function pickForm(text: string, locale: Locale, n: unknown) {
 // Stored under the app's first name, so the language people chose survives the rename.
 const STORAGE_KEY = "crema.locale";
 
+function translate(locale: Locale, key: MessageKey, vars?: Record<string, string | number>) {
+  let s: string = dict[locale][key];
+  if (s.includes("|")) s = pickForm(s, locale, vars?.n);
+  if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
+  return s;
+}
+
 export function I18nProvider({ children }: { children: React.ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>("en");
 
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY);
-    const initial: Locale =
-      saved === "pl" || saved === "en" ? saved : navigator.language.toLowerCase().startsWith("pl") ? "pl" : "en";
+    const initial: Locale = saved === "pl" || saved === "en" ? saved : navigator.language.toLowerCase().startsWith("pl") ? "pl" : "en";
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reads browser-only state after hydration
     setLocaleState(initial);
   }, []);
@@ -907,15 +919,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     setLocaleState(l);
   }, []);
 
-  const t = useCallback(
-    (key: MessageKey, vars?: Record<string, string | number>) => {
-      let s: string = dict[locale][key];
-      if (s.includes("|")) s = pickForm(s, locale, vars?.n);
-      if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
-      return s;
-    },
-    [locale],
-  );
+  const t = useCallback((key: MessageKey, vars?: Record<string, string | number>) => translate(locale, key, vars), [locale]);
 
   return <I18nContext.Provider value={{ locale, setLocale, t }}>{children}</I18nContext.Provider>;
 }
@@ -923,5 +927,14 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 export function useI18n() {
   const ctx = useContext(I18nContext);
   if (!ctx) throw new Error("useI18n must be used inside I18nProvider");
-  return ctx;
+  // While a piece of the page is being hydrated it must speak the language the server used (English); parts
+  // streamed in late (the tab bar) can hydrate after the saved language has loaded, and would otherwise
+  // draw different words than the server's HTML (hydration error).
+  const mounted = useMounted();
+  const { setLocale } = ctx;
+  const server = useMemo(
+    () => ({ locale: "en" as Locale, setLocale, t: (key: MessageKey, vars?: Record<string, string | number>) => translate("en", key, vars) }),
+    [setLocale],
+  );
+  return mounted ? ctx : server;
 }

@@ -1,9 +1,10 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState, useSyncExternalStore } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { demoSession, demoSignIn, demoSignOut, demoSignUp, enterDemoAccount } from "./demo/auth";
 import { DEMO_CHANGED } from "./demo/db";
 import { LEGAL } from "./legal";
+import { useMounted } from "./mounted";
 import { forgetThisDevice } from "./push";
 import { backendOn, sb } from "./supabase";
 
@@ -144,5 +145,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 export function useAuth() {
   const ctx = useContext(AuthContext);
   if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
-  return ctx;
+  // While a piece of the page is being hydrated it must see what the server saw: nobody signed in. Parts
+  // that are streamed in late (the tab bar) can hydrate after the account has loaded, and would otherwise
+  // draw something the server's HTML doesn't have (hydration error).
+  const mounted = useMounted();
+  return useMemo(() => (mounted ? ctx : { ...ctx, ready: false, user: null, profile: null }), [mounted, ctx]);
 }

@@ -6,7 +6,6 @@ import { useAuth } from "@/lib/auth";
 import { FEED_REFRESH } from "@/lib/feed-cache";
 import { haptic } from "@/lib/format";
 import { useI18n, type MessageKey } from "@/lib/i18n";
-import { useMounted } from "@/lib/mounted";
 import { mediaUrl } from "@/lib/supabase";
 import { Avatar } from "./Avatar";
 import * as I from "./Icons";
@@ -42,8 +41,7 @@ export function BottomNav() {
 /** The bar itself; also used as the static fallback before the current path is known. */
 export function BottomNavView({ pathname }: { pathname: string }) {
   const { t } = useI18n();
-  const { profile: account } = useAuth();
-  const profile = useMounted() ? account : null;
+  const { profile } = useAuth();
   // over the feed and a post the bar turns dark, so the photos run edge to edge
   const night = pathname === "/" || pathname.startsWith("/p/");
 
@@ -123,8 +121,7 @@ export function BottomNavView({ pathname }: { pathname: string }) {
  */
 function SideRail({ pathname }: { pathname: string }) {
   const { t } = useI18n();
-  const { profile: account } = useAuth();
-  const profile = useMounted() ? account : null;
+  const { profile } = useAuth();
   const item = (href: string, label: string, content: (active: boolean) => React.ReactNode) => {
     const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
     return (
