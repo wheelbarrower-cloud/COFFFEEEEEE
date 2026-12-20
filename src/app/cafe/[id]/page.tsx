@@ -54,7 +54,7 @@ export default function CafePage() {
         <p className="text-[13px] text-ink-muted">
           {[
             [cafe.area, cafe.city].filter(Boolean).join(", "),
-            cafe.reviewCount ? `★ ${cafe.rating.toLocaleString(locale)} · ${cafe.reviewCount} ${t("reviews")}` : "",
+            cafe.reviewCount ? `★ ${cafe.rating.toLocaleString(locale)} · ${t("reviewCount", { n: cafe.reviewCount })}` : "",
             cafe.closesAt ? t("openUntil", { time: cafe.closesAt }) : "",
           ]
             .filter(Boolean)

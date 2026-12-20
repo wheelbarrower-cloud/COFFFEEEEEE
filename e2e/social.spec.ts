@@ -62,6 +62,13 @@ test("bartek likes, saves, comments and reviews a café; a second review is refu
   await b.getByPlaceholder("Write a review").fill("Second try");
   await b.locator('form button:has-text("Post")').click();
   await expect(b.getByText("You've already reviewed this café.")).toBeVisible();
+
+  // the count reads "1 review", and "1 recenzja" in Polish
+  await b.reload();
+  await expect(b.locator("main")).toContainText(/4 · 1 review(?!s)/);
+  await b.getByRole("button", { name: "pl", exact: true }).click();
+  await expect(b.locator("main")).toContainText(/4 · 1 recenzja/);
+  await b.getByRole("button", { name: "en", exact: true }).click();
 });
 
 test("a report, a follow, and blocking hides the blocked person's posts", async () => {

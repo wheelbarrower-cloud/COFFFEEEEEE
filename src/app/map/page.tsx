@@ -88,7 +88,7 @@ export default function MapPage() {
   const labelFor = useCallback((c: Cafe) => (c.discount ? `−${c.discount}%` : c.rating ? c.rating.toLocaleString(locale) : "☕"), [locale]);
   const meta = (c: Cafe) =>
     [
-      c.reviewCount ? `${c.rating.toLocaleString(locale)} · ${c.reviewCount} ${t("reviews")}` : null,
+      c.reviewCount ? `${c.rating.toLocaleString(locale)} · ${t("reviewCount", { n: c.reviewCount })}` : null,
       c.distanceM ? `${c.distanceM} m` : null,
       c.closesAt ? (isOpen(c, nowMin) ? t("openUntil", { time: c.closesAt }) : t("closedNow")) : null,
     ]

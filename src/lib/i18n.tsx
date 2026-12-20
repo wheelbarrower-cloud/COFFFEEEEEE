@@ -27,7 +27,7 @@ const dict = {
     openNow: "Open now",
     discounts: "Discounts",
     specialty: "Specialty",
-    reviews: "reviews",
+    reviewCount: "{n} review|{n} reviews",
     reviewsTitle: "Reviews",
     writeReview: "Write a review",
     openUntil: "open until {time}",
@@ -233,7 +233,7 @@ const dict = {
     coffee: "Coffee",
     recipe: "Recipe",
     communityAvg: "Community averages",
-    basedOn: "from {n} posts",
+    basedOn: "from {n} post|from {n} posts",
     ratio: "Ratio",
     // onboarding + settings + privacy
     step: "Step {n} of 2",
@@ -377,7 +377,7 @@ const dict = {
     openNow: "Otwarte teraz",
     discounts: "Zniżki",
     specialty: "Specialty",
-    reviews: "recenzji",
+    reviewCount: "{n} recenzja|{n} recenzje|{n} recenzji",
     reviewsTitle: "Recenzje",
     writeReview: "Napisz recenzję",
     openUntil: "otwarte do {time}",
@@ -583,7 +583,7 @@ const dict = {
     coffee: "Kawa",
     recipe: "Przepis",
     communityAvg: "Średnie społeczności",
-    basedOn: "z {n} postów",
+    basedOn: "z {n} posta|z {n} postów|z {n} postów",
     ratio: "Proporcja",
     // onboarding + settings + privacy
     step: "Krok {n} z 2",
@@ -716,6 +716,18 @@ type I18n = {
 };
 
 const I18nContext = createContext<I18n | null>(null);
+
+// A text with a count lists its forms separated by "|", in this order:
+// English: one|other ("1 review|2 reviews"); Polish: one|few|many ("1 recenzja|2 recenzje|5 recenzji").
+const PLURAL_ORDER: Record<Locale, string[]> = { en: ["one", "other"], pl: ["one", "few", "many"] };
+const pluralRules = { en: new Intl.PluralRules("en"), pl: new Intl.PluralRules("pl") };
+
+function pickForm(text: string, locale: Locale, n: unknown) {
+  const forms = text.split("|");
+  const count = Number(n);
+  const i = Number.isFinite(count) ? PLURAL_ORDER[locale].indexOf(pluralRules[locale].select(count)) : -1;
+  return forms[i === -1 ? forms.length - 1 : Math.min(i, forms.length - 1)];
+}
 // Stored under the app's first name, so the language people chose survives the rename.
 const STORAGE_KEY = "crema.locale";
 
@@ -742,6 +754,7 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
   const t = useCallback(
     (key: MessageKey, vars?: Record<string, string | number>) => {
       let s: string = dict[locale][key];
+      if (s.includes("|")) s = pickForm(s, locale, vars?.n);
       if (vars) for (const [k, v] of Object.entries(vars)) s = s.replace(`{${k}}`, String(v));
       return s;
     },
