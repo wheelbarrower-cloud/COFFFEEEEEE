@@ -54,12 +54,13 @@ jobs:
       - run: npm ci
       - name: Start Supabase (database, auth, storage, functions)
         run: supabase start -x realtime,imgproxy,postgres-meta,studio,logflare,vector,supavisor
-      - name: Build against the local Supabase
+      - name: Use the local Supabase keys for the build and the tests
         run: |
           status="$(supabase status -o json)"
-          export NEXT_PUBLIC_SUPABASE_URL="$(jq -r .API_URL <<< "$status")"
-          export NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="$(jq -r .PUBLISHABLE_KEY <<< "$status")"
-          npm run build
+          echo "NEXT_PUBLIC_SUPABASE_URL=$(jq -r .API_URL <<< "$status")" >> "$GITHUB_ENV"
+          echo "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=$(jq -r .PUBLISHABLE_KEY <<< "$status")" >> "$GITHUB_ENV"
+      - name: Build against the local Supabase
+        run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npx playwright test --project=backend
       - uses: actions/upload-artifact@v5

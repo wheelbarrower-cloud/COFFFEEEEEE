@@ -44,6 +44,7 @@ const privacy: Record<Locale, LegalDoc> = {
             "What you post: photos, videos, captions, coffee and brew details, bean ratings, places, café reviews, comments and challenge entries.",
             "Activity: likes, saves, follows, blocks, reports and notifications.",
             "Café accounts: the café's name, address, map position, opening hours, description and discount. If you tap the location button, your browser shares your device's position once to fill in the café's map position.",
+            "Café verification: the tax ID (NIP) and any website, phone number or note you send, plus the moderator's decision. We use them only to check the business in public registers (the VAT White List and REGON). They aren't shown publicly; only the verified badge is.",
             "Technical data: your IP address, browser type and request logs, which our hosting providers keep for a short time to run and protect the service.",
           ],
           "The camera, the spirit level and the photo filters run on your device. We only receive the photo or video you choose to post. We don't use your location for anything else, and we don't use advertising or analytics trackers.",
@@ -146,6 +147,7 @@ const privacy: Record<Locale, LegalDoc> = {
             "Twoje publikacje: zdjęcia, filmy, opisy, dane o kawie i parzeniu, oceny ziarna, miejsca, recenzje kawiarni, komentarze i zgłoszenia do wyzwań.",
             "Aktywność: polubienia, zapisy, obserwowania, blokady, zgłoszenia i powiadomienia.",
             "Konta kawiarni: nazwa, adres, położenie na mapie, godziny otwarcia, opis i zniżka. Jeśli dotkniesz przycisku lokalizacji, przeglądarka jednorazowo przekaże położenie urządzenia, aby uzupełnić położenie kawiarni na mapie.",
+            "Weryfikacja kawiarni: NIP oraz podane strona, telefon lub uwagi, a także decyzja moderatora. Używamy ich tylko do sprawdzenia firmy w publicznych rejestrach (Biała lista VAT i REGON). Nie są publiczne; widoczna jest tylko odznaka weryfikacji.",
             "Dane techniczne: adres IP, typ przeglądarki i logi zapytań, które nasi dostawcy hostingu przechowują przez krótki czas, aby utrzymać i chronić serwis.",
           ],
           "Aparat, poziomica i filtry działają na Twoim urządzeniu. Otrzymujemy tylko zdjęcie lub film, który zdecydujesz się opublikować. Nie używamy Twojej lokalizacji w innych celach i nie stosujemy narzędzi reklamowych ani analitycznych.",
@@ -297,7 +299,10 @@ const terms: Record<Locale, LegalDoc> = {
       {
         id: "cafes",
         h: "Cafés, discounts and reviews",
-        body: ["Cafés set their own discounts and are responsible for honouring them. Reviews must describe your own visit. Cafés must not pay for reviews or review themselves."],
+        body: [
+          "Cafés set their own discounts and are responsible for honouring them. Reviews must describe your own visit. Cafés must not pay for reviews or review themselves.",
+          "A café shows its discount after we verify it: the owner sends the café's tax ID (NIP) and a moderator checks it in public registers. Verified cafés get a badge. Renaming a café removes the badge until it's checked again, and we can remove the badge if a café breaks these terms.",
+        ],
       },
       {
         id: "challenge",
@@ -407,7 +412,10 @@ const terms: Record<Locale, LegalDoc> = {
       {
         id: "cafes",
         h: "Kawiarnie, zniżki i recenzje",
-        body: ["Kawiarnie same ustalają zniżki i odpowiadają za ich honorowanie. Recenzja musi opisywać Twoją własną wizytę. Kawiarnie nie mogą płacić za recenzje ani recenzować samych siebie."],
+        body: [
+          "Kawiarnie same ustalają zniżki i odpowiadają za ich honorowanie. Recenzja musi opisywać Twoją własną wizytę. Kawiarnie nie mogą płacić za recenzje ani recenzować samych siebie.",
+          "Kawiarnia pokazuje zniżkę po weryfikacji: właściciel podaje NIP, a moderator sprawdza go w publicznych rejestrach. Zweryfikowane kawiarnie dostają odznakę. Zmiana nazwy kawiarni zdejmuje odznakę do czasu ponownego sprawdzenia, a jeśli kawiarnia łamie regulamin, możemy odznakę odebrać.",
+        ],
       },
       {
         id: "challenge",

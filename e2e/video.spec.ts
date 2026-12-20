@@ -3,9 +3,7 @@
 import fs from "node:fs";
 import { expect, test } from "@playwright/test";
 import { ALL_FORMATS, BufferSource, Input } from "mediabunny";
-import { fixture, fromGallery, person, publish, signUp, value } from "./helpers";
-
-const SUPABASE_URL = process.env.SUPABASE_URL ?? "http://127.0.0.1:54321";
+import { SUPABASE_URL, fixture, fromGallery, person, publish, signUp, value } from "./helpers";
 
 /** The top-level boxes of an MP4 file, in order. */
 function topLevelBoxes(file: Buffer) {

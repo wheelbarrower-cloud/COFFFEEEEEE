@@ -3,9 +3,26 @@
 import { useCallback, useEffect, useState } from "react";
 import { Header } from "@/components/Header";
 import { Button, Field, Notice, inputCls } from "@/components/ui";
-import { createChallenge, errorKey, fetchOpenReports, moderate, type OpenReport } from "@/lib/api";
+import Link from "next/link";
+import {
+  createChallenge,
+  decideVerification,
+  errorKey,
+  fetchOpenReports,
+  fetchPendingVerifications,
+  moderate,
+  type OpenReport,
+  type PendingVerification,
+} from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type MessageKey } from "@/lib/i18n";
+import { formatNip } from "@/lib/nip";
+
+const REJECT_REASONS = ["nip_mismatch", "not_confirmed", "not_public", "other"] as const;
+// public registers where a moderator can look the tax ID up
+const VAT_LIST = "https://wykazpodatnikowvat.mf.gov.pl/";
+const REGON = "https://stat.gov.pl/projekty-unijne-w-statystyce/sisp/wyszukiwarka-regon/";
+const sectionTitle = "font-display px-5 pb-2 pt-1 text-[18px] font-semibold leading-6";
 
 export default function ModerationPage() {
   const { t, locale } = useI18n();
@@ -30,6 +47,8 @@ export default function ModerationPage() {
   return (
     <>
       <Header title={t("moderation")} />
+      <VerificationQueue />
+      <h2 className={sectionTitle}>{t("reportsTitle")}</h2>
       <ul className="space-y-3 px-5 pb-6">
         {reports === null && <li className="text-[13px] text-ink-muted">{t("loading")}</li>}
         {reports?.length === 0 && <Notice>{t("noReports")}</Notice>}
@@ -54,6 +73,105 @@ export default function ModerationPage() {
       </ul>
       <ChallengeForm />
     </>
+  );
+}
+
+function VerificationQueue() {
+  const { t, locale } = useI18n();
+  const [items, setItems] = useState<PendingVerification[] | null>(null);
+  const [rejecting, setRejecting] = useState<string | null>(null);
+  const [copied, setCopied] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(() => fetchPendingVerifications().then(setItems).catch(() => setItems([])), []);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function decide(id: string, approve: boolean, reason?: string) {
+    setError(null);
+    try {
+      await decideVerification(id, approve, reason);
+      setRejecting(null);
+      await load();
+    } catch (err) {
+      setError(t(errorKey(err)));
+    }
+  }
+
+  function copy(nip: string) {
+    navigator.clipboard?.writeText(nip).then(() => setCopied(nip), () => {});
+  }
+
+  const link = "font-medium text-accent underline-offset-2 hover:underline";
+  return (
+    <section aria-labelledby="verify-queue" className="pb-4">
+      <h2 id="verify-queue" className={sectionTitle}>
+        {t("cafesToVerify")}
+      </h2>
+      <ul className="space-y-3 px-5">
+        {items === null && <li className="text-[13px] text-ink-muted">{t("loading")}</li>}
+        {items?.length === 0 && <Notice>{t("noCafesToVerify")}</Notice>}
+        {items?.map((r) => (
+          <li key={r.id} className="space-y-2 rounded-[18px] border border-line bg-surface p-4 text-[14px] leading-5">
+            <p>
+              <Link href={`/cafe/${r.cafe?.id}`} className="font-display text-[17px] font-semibold">
+                {r.cafe?.name}
+              </Link>
+              <span className="text-ink-muted"> · {[r.cafe?.area, r.cafe?.city].filter(Boolean).join(", ")}</span>
+            </p>
+            <p className="text-[12px] text-ink-muted">
+              @{r.requester?.username} · {new Date(r.created_at).toLocaleString(locale)}
+            </p>
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span>
+                {t("nip")}: <span className="font-semibold tabular-nums">{formatNip(r.nip)}</span>
+              </span>
+              <button type="button" onClick={() => copy(r.nip)} className={`text-[13px] ${link}`}>
+                {copied === r.nip ? t("copied") : t("copyNip")}
+              </button>
+              <a href={VAT_LIST} target="_blank" rel="noreferrer" className={`text-[13px] ${link}`}>
+                {t("checkVat")}
+              </a>
+              <a href={REGON} target="_blank" rel="noreferrer" className={`text-[13px] ${link}`}>
+                {t("checkRegon")}
+              </a>
+            </p>
+            {(r.website || r.phone) && <p className="break-words text-ink-muted">{[r.website, r.phone].filter(Boolean).join(" · ")}</p>}
+            {r.note && <p className="break-words">{r.note}</p>}
+            {rejecting === r.id ? (
+              <div className="space-y-2 pt-1">
+                <p className="text-[13px] font-medium">{t("rejectWhy")}</p>
+                <div className="flex flex-wrap gap-2">
+                  {REJECT_REASONS.map((reason) => (
+                    <Button key={reason} variant="secondary" className="!px-3 !py-1.5 !text-[13px]" onClick={() => decide(r.id, false, reason)}>
+                      {t(`vr_${reason}` as MessageKey)}
+                    </Button>
+                  ))}
+                  <Button variant="ghost" className="!px-3 !py-1.5 !text-[13px]" onClick={() => setRejecting(null)}>
+                    {t("cancel")}
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="flex gap-2 pt-1">
+                <Button className="!px-4 !py-2 !text-[13px]" onClick={() => decide(r.id, true)}>
+                  {t("approve")}
+                </Button>
+                <Button variant="secondary" className="!px-4 !py-2 !text-[13px]" onClick={() => setRejecting(r.id)}>
+                  {t("reject")}
+                </Button>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      {error && (
+        <p role="alert" className="px-5 pt-2 text-[13px] text-red-800">
+          {error}
+        </p>
+      )}
+    </section>
   );
 }
 

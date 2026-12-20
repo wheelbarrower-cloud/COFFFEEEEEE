@@ -84,3 +84,19 @@ export const OfflineIcon = () => (
     <circle cx="12" cy="19.5" r="0.6" fill="currentColor" />
   </svg>
 );
+
+/** Seal with a tick, shown next to verified cafés. Pass a label when no text next to it says "verified". */
+export const VerifiedBadge = ({ label, className = "h-[18px] w-[18px]" }: { label?: string; className?: string }) => (
+  <svg
+    viewBox="0 0 24 24"
+    {...(label ? { role: "img", "aria-label": label } : { "aria-hidden": true })}
+    className={`inline-block shrink-0 align-[-3px] ${className}`}
+  >
+    {label && <title>{label}</title>}
+    <path
+      fill="var(--color-accent)"
+      d="M12.0 1.8L14.2 3.9L17.1 3.2L17.9 6.1L20.8 6.9L20.1 9.8L22.2 12.0L20.1 14.2L20.8 17.1L17.9 17.9L17.1 20.8L14.2 20.1L12.0 22.2L9.8 20.1L6.9 20.8L6.1 17.9L3.2 17.1L3.9 14.2L1.8 12.0L3.9 9.8L3.2 6.9L6.1 6.1L6.9 3.2L9.8 3.9Z"
+    />
+    <path d="M8.3 12.3l2.5 2.5 4.9-5.1" fill="none" stroke="var(--color-on-accent)" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);

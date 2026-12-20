@@ -257,11 +257,13 @@ type CafeRow = {
   closes_at: string | null;
   discount_pct: number | null;
   specialty: boolean;
+  verified_at?: string | null;
   rating: number;
   review_count: number;
 };
 
 export function rowToCafe(r: CafeRow): Cafe {
+  const verified = Boolean(r.verified_at);
   return {
     id: r.id,
     name: r.name,
@@ -269,15 +271,17 @@ export function rowToCafe(r: CafeRow): Cafe {
     rating: Number(r.rating),
     reviewCount: Number(r.review_count),
     closesAt: r.closes_at ? r.closes_at.slice(0, 5) : null,
-    discount: r.discount_pct,
+    // only verified cafés show a discount
+    discount: verified ? r.discount_pct : null,
     specialty: r.specialty,
+    verified,
     latLng: { lat: r.lat, lng: r.lng },
     reviews: [],
     ownerId: r.owner_id,
     city: r.city,
     description: r.description ?? null,
-    discountNote: r.discount_note ?? null,
-    discountUntil: r.discount_until ?? null,
+    discountNote: verified ? (r.discount_note ?? null) : null,
+    discountUntil: verified ? (r.discount_until ?? null) : null,
   };
 }
 
@@ -294,6 +298,59 @@ export async function fetchMyCafe(ownerId: string) {
 
 export async function saveMyCafe(id: string | null, values: Record<string, unknown>) {
   const { error } = id ? await sb().from("cafes").update(values).eq("id", id) : await sb().from("cafes").insert(values);
+  if (error) throw error;
+}
+
+// ---- café verification ----
+
+export type VerificationStatus = "pending" | "approved" | "rejected";
+export type MyVerification = { id: string; nip: string; status: VerificationStatus; reject_reason: string | null; created_at: string };
+
+/** The latest verification request for a café (visible to its owner). */
+export async function fetchMyVerification(cafeId: string) {
+  const { data } = await sb()
+    .from("cafe_verifications")
+    .select("id, nip, status, reject_reason, created_at")
+    .eq("cafe_id", cafeId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  return data as MyVerification | null;
+}
+
+export async function requestVerification(cafeId: string, v: { nip: string; website: string; phone: string; note: string }) {
+  const { error } = await sb()
+    .from("cafe_verifications")
+    .insert({ cafe_id: cafeId, nip: v.nip, website: v.website || null, phone: v.phone || null, note: v.note || null });
+  if (error) throw error;
+}
+
+export type PendingVerification = {
+  id: string;
+  nip: string;
+  website: string | null;
+  phone: string | null;
+  note: string | null;
+  created_at: string;
+  cafe: { id: string; name: string; area: string | null; city: string | null } | null;
+  requester: { username: string } | null;
+};
+
+export async function fetchPendingVerifications(): Promise<PendingVerification[]> {
+  const { data, error } = await sb()
+    .from("cafe_verifications")
+    .select(
+      "id, nip, website, phone, note, created_at, cafe:cafes(id, name, area, city), requester:profiles!cafe_verifications_requested_by_fkey(username)",
+    )
+    .eq("status", "pending")
+    .order("created_at", { ascending: true })
+    .limit(100);
+  if (error) throw error;
+  return data as unknown as PendingVerification[];
+}
+
+export async function decideVerification(id: string, approve: boolean, reason?: string) {
+  const { error } = await sb().rpc("decide_cafe_verification", { request: id, approve, reason: reason ?? null });
   if (error) throw error;
 }
 
@@ -469,7 +526,7 @@ export async function createChallenge(values: Omit<Challenge, "id">) {
 
 export type Notification = {
   id: string;
-  type: "like" | "comment" | "follow" | "review" | "hidden" | "report";
+  type: "like" | "comment" | "follow" | "review" | "hidden" | "report" | "cafe";
   actor: string;
   actorAvatar?: string;
   postId: string | null;
@@ -631,7 +688,7 @@ export async function fetchBlocked(userId: string) {
 export async function exportMyData(userId: string) {
   const c = sb();
   const q = async (table: string, col: string) => (await c.from(table).select("*").eq(col, userId)).data ?? [];
-  const [profile, posts, comments, likes, saves, following, followers, reviews, reports, blocks, cafes, notifications] = await Promise.all([
+  const [profile, posts, comments, likes, saves, following, followers, reviews, reports, blocks, cafes, cafeVerifications, notifications] = await Promise.all([
     q("profiles", "id"),
     q("posts", "author_id"),
     q("comments", "author_id"),
@@ -643,6 +700,7 @@ export async function exportMyData(userId: string) {
     q("reports", "reporter_id"),
     q("blocks", "blocker_id"),
     q("cafes", "owner_id"),
+    q("cafe_verifications", "requested_by"),
     q("notifications", "recipient_id"),
   ]);
   const { data: files } = await c.storage.from("media").list(userId, { limit: 1000 });
@@ -661,6 +719,7 @@ export async function exportMyData(userId: string) {
     reports,
     blocks,
     cafes,
+    cafe_verifications: cafeVerifications,
     notifications,
     files: (files ?? []).map((f) => mediaUrl(`${userId}/${f.name}`)),
   };

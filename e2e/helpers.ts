@@ -2,8 +2,10 @@ import path from "node:path";
 import { expect, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { Client } from "pg";
 
-/** The local Supabase database started by `npx supabase start`. */
+/** The local Supabase started by `npx supabase start` (its default keys; CI passes its own). */
 const DB_URL = process.env.DB_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+export const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "http://127.0.0.1:54321";
+export const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? "sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH";
 
 export const PASSWORD = "coffee-pass-123";
 
@@ -101,4 +103,21 @@ export async function fromGallery(page: Page, file: string) {
   if (new URL(page.url()).pathname !== "/camera") await page.goto("/camera");
   await page.locator("input[type=file]").setInputFiles(fixture(file));
   await page.waitForURL("**/new");
+}
+
+/**
+ * Calls the database API directly as the person signed in on this page, the way a modified
+ * app could, to check that the access rules hold.
+ */
+export async function asSignedIn(page: Page, path: string, init: { method: string; body?: unknown }) {
+  const token = await page.evaluate(() => {
+    const key = Object.keys(localStorage).find((k) => k.endsWith("-auth-token"));
+    return key ? (JSON.parse(localStorage.getItem(key) ?? "{}").access_token as string) : null;
+  });
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+    method: init.method,
+    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}`, "Content-Type": "application/json", Prefer: "return=representation" },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+  });
+  return { status: res.status, body: await res.json().catch(() => null) };
 }

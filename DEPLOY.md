@@ -11,6 +11,7 @@ Keys and passwords go only into Vercel's environment settings and your own `.env
    1. `supabase/migrations/20261220120000_init.sql`
    2. `supabase/migrations/20261220140000_extras.sql`
    3. `supabase/migrations/20261220150000_brew_settings_privacy.sql`
+   4. `supabase/migrations/20261220160000_cafe_verification.sql`
 
    Or with the command line: `npx supabase login`, then `npx supabase link --project-ref <your-project-ref>`, then `npx supabase db push`.
 
@@ -91,7 +92,7 @@ Sign up on the live site, then run this in Supabase's **SQL Editor** with your u
 update public.profiles set is_moderator = true where username = 'your.username';
 ```
 
-The moderation page then appears on your profile. Reports, hidden content and the weekly challenge are managed there.
+The moderation page then appears on your profile. Café verification requests, reports, hidden content and the weekly challenge are managed there. To verify a café, look its tax ID up in the [VAT White List](https://wykazpodatnikowvat.mf.gov.pl/) or the REGON search (both linked on each request) and check that the name and address match the café. Small cafés that don't pay VAT only show up in REGON.
 
 ## 9. Check it works
 

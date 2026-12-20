@@ -98,6 +98,7 @@ export type Cafe = {
   closesAt: string | null; // null = closed now
   discount: number | null;
   specialty: boolean;
+  verified?: boolean;
   latLng: { lat: number; lng: number };
   reviews: { author: string; rating: number; text: string }[];
   ownerId?: string | null;
@@ -117,6 +118,7 @@ export const cafes: Cafe[] = [
     reviewCount: 212,
     closesAt: "18:00",
     discount: 10,
+    verified: true,
     specialty: true,
     latLng: { lat: 50.0516, lng: 19.9449 },
     reviews: [
@@ -146,6 +148,7 @@ export const cafes: Cafe[] = [
     reviewCount: 77,
     closesAt: null,
     discount: 10,
+    verified: true,
     specialty: true,
     latLng: { lat: 50.0417, lng: 19.9573 },
     reviews: [{ author: "kuba_v60", rating: 4, text: "Tiny place, huge flavour. Try the Kenyan on AeroPress." }],

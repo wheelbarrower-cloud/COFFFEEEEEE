@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { GOOGLE_MAPS_KEY, GoogleMap } from "@/components/GoogleMap";
 import { Header } from "@/components/Header";
+import { VerifiedBadge } from "@/components/Icons";
 import { addReview, errorKey, fetchCafes, fetchReviews, sampleCafeList, type Review } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -176,7 +177,15 @@ export default function MapPage() {
 
           {current && (
             <div className="absolute inset-x-4 bottom-4 rounded-[18px] border border-line/80 bg-bg/95 p-4 shadow-[0_12px_30px_-12px_rgba(43,22,13,0.35)] backdrop-blur">
-              <h2 className="font-display text-[18px] font-semibold leading-6">{[current.name, current.area].filter(Boolean).join(" · ")}</h2>
+              <h2 className="font-display text-[18px] font-semibold leading-6">
+                {[current.name, current.area].filter(Boolean).join(" · ")}
+                {current.verified && (
+                  <>
+                    {" "}
+                    <VerifiedBadge label={t("verifiedCafe")} />
+                  </>
+                )}
+              </h2>
               <p className="mt-0.5 text-[13px] leading-[18px] text-ink-muted">{meta(current)}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {current.discount && <span className={chip(true)}>{t("discountCta", { n: current.discount })}</span>}
@@ -207,7 +216,15 @@ export default function MapPage() {
             return (
               <li key={c.id} className="mb-3 overflow-hidden rounded-[18px] border border-line bg-surface">
                 <button type="button" aria-expanded={open} onClick={() => openReviews(c.id)} className="block w-full px-4 py-3 text-left">
-                  <span className="font-display block text-[18px] font-semibold leading-6">{[c.name, c.area].filter(Boolean).join(" · ")}</span>
+                  <span className="font-display block text-[18px] font-semibold leading-6">
+                    {[c.name, c.area].filter(Boolean).join(" · ")}
+                    {c.verified && (
+                      <>
+                        {" "}
+                        <VerifiedBadge label={t("verifiedCafe")} />
+                      </>
+                    )}
+                  </span>
                   <span className="block text-[13px] leading-[18px] text-ink-muted">{meta(c)}</span>
                   {c.reviewCount > 0 && <Stars value={c.rating} />}
                 </button>

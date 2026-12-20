@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Header } from "@/components/Header";
 import { PostGrid } from "@/components/PostGrid";
+import { VerifiedBadge } from "@/components/Icons";
 import { Button, Notice, Sheet } from "@/components/ui";
 import { fetchCafe, fetchPostsByCafe, fetchReviews, type FeedPost, type Review } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -44,6 +45,12 @@ export default function CafePage() {
     <>
       <Header title={cafe.name} />
       <div className="space-y-4 px-5 pb-4">
+        {cafe.verified && (
+          <p className="flex items-center gap-1.5 text-[13px] font-medium text-accent">
+            <VerifiedBadge />
+            {t("verifiedCafe")}
+          </p>
+        )}
         <p className="text-[13px] text-ink-muted">
           {[
             [cafe.area, cafe.city].filter(Boolean).join(", "),

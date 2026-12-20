@@ -3,11 +3,13 @@
 import { useEffect, useState } from "react";
 import { errorKey, fetchMyCafe, saveMyCafe } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { CafeVerification } from "./CafeVerification";
 import { Button, Field, Notice, inputCls } from "./ui";
 
 export function CafeForm({ ownerId }: { ownerId: string }) {
   const { t } = useI18n();
   const [id, setId] = useState<string | null>(null);
+  const [verifiedAt, setVerifiedAt] = useState<string | null>(null);
   const [v, setV] = useState({ name: "", area: "", city: "", lat: "", lng: "", closes_at: "", discount_pct: "", specialty: false, description: "", discount_note: "", discount_until: "" });
   const [msg, setMsg] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -16,6 +18,7 @@ export function CafeForm({ ownerId }: { ownerId: string }) {
     fetchMyCafe(ownerId).then((c) => {
       if (!c) return;
       setId(c.id);
+      setVerifiedAt(c.verified_at ?? null);
       setV({
         name: c.name,
         area: c.area ?? "",
@@ -59,7 +62,10 @@ export function CafeForm({ ownerId }: { ownerId: string }) {
         discount_note: v.discount_note || null,
         discount_until: v.discount_until || null,
       });
-      if (!id) setId((await fetchMyCafe(ownerId))?.id ?? null);
+      // a new café gets its id, and a rename may have removed the badge
+      const saved = await fetchMyCafe(ownerId);
+      setId(saved?.id ?? null);
+      setVerifiedAt(saved?.verified_at ?? null);
       setMsg(t("saved_"));
     } catch (err) {
       setMsg(t(errorKey(err)));
@@ -69,53 +75,60 @@ export function CafeForm({ ownerId }: { ownerId: string }) {
   }
 
   return (
-    <form onSubmit={save} className="mx-5 mb-5 space-y-3 rounded-[20px] border border-line bg-surface/60 p-4">
-      <h2 className="font-display text-[18px] font-semibold leading-6">{t("yourCafe")}</h2>
-      <Field label={t("cafeName")}>
-        <input required minLength={2} maxLength={60} value={v.name} onChange={set("name")} className={inputCls} />
-      </Field>
-      <Field label={t("description")}>
-        <textarea maxLength={300} rows={2} value={v.description} onChange={set("description")} className={inputCls} />
-      </Field>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label={t("area")}>
-          <input maxLength={60} value={v.area} onChange={set("area")} className={inputCls} />
+    <>
+      <form onSubmit={save} className="mx-5 mb-5 space-y-3 rounded-[20px] border border-line bg-surface/60 p-4">
+        <h2 className="font-display text-[18px] font-semibold leading-6">{t("yourCafe")}</h2>
+        <Field label={t("cafeName")} hint={verifiedAt ? t("renameWarning") : undefined}>
+          <input required minLength={2} maxLength={60} value={v.name} onChange={set("name")} className={inputCls} />
         </Field>
-        <Field label={t("city")}>
-          <input maxLength={60} value={v.city} onChange={set("city")} className={inputCls} />
+        <Field label={t("description")}>
+          <textarea maxLength={300} rows={2} value={v.description} onChange={set("description")} className={inputCls} />
         </Field>
-        <Field label={t("latitude")}>
-          <input required inputMode="decimal" value={v.lat} onChange={set("lat")} className={inputCls} />
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={t("area")}>
+            <input maxLength={60} value={v.area} onChange={set("area")} className={inputCls} />
+          </Field>
+          <Field label={t("city")}>
+            <input maxLength={60} value={v.city} onChange={set("city")} className={inputCls} />
+          </Field>
+          <Field label={t("latitude")}>
+            <input required inputMode="decimal" value={v.lat} onChange={set("lat")} className={inputCls} />
+          </Field>
+          <Field label={t("longitude")}>
+            <input required inputMode="decimal" value={v.lng} onChange={set("lng")} className={inputCls} />
+          </Field>
+        </div>
+        <button type="button" onClick={locate} className="text-[13px] font-medium text-accent underline-offset-2 hover:underline">
+          {t("useLocation")}
+        </button>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label={t("closesAt")}>
+            <input type="time" value={v.closes_at} onChange={set("closes_at")} className={inputCls} />
+          </Field>
+          <Field label={t("discountPct")} hint={verifiedAt ? undefined : t("discountNeedsVerify")}>
+            <input type="number" min={1} max={50} value={v.discount_pct} onChange={set("discount_pct")} className={inputCls} />
+          </Field>
+        </div>
+        <Field label={t("discountNote")} hint={t("discountNoteHint")}>
+          <input maxLength={120} value={v.discount_note} onChange={set("discount_note")} className={inputCls} />
         </Field>
-        <Field label={t("longitude")}>
-          <input required inputMode="decimal" value={v.lng} onChange={set("lng")} className={inputCls} />
+        <Field label={t("discountUntil")}>
+          <input type="date" value={v.discount_until} onChange={set("discount_until")} className={inputCls} />
         </Field>
-      </div>
-      <button type="button" onClick={locate} className="text-[13px] font-medium text-accent underline-offset-2 hover:underline">
-        {t("useLocation")}
-      </button>
-      <div className="grid grid-cols-2 gap-3">
-        <Field label={t("closesAt")}>
-          <input type="time" value={v.closes_at} onChange={set("closes_at")} className={inputCls} />
-        </Field>
-        <Field label={t("discountPct")}>
-          <input type="number" min={1} max={50} value={v.discount_pct} onChange={set("discount_pct")} className={inputCls} />
-        </Field>
-      </div>
-      <Field label={t("discountNote")} hint={t("discountNoteHint")}>
-        <input maxLength={120} value={v.discount_note} onChange={set("discount_note")} className={inputCls} />
-      </Field>
-      <Field label={t("discountUntil")}>
-        <input type="date" value={v.discount_until} onChange={set("discount_until")} className={inputCls} />
-      </Field>
-      <label className="flex items-center gap-3 text-[15px]">
-        <input type="checkbox" checked={v.specialty} onChange={set("specialty")} className="h-4 w-4 accent-[#5a2e1a]" />
-        {t("specialtyCoffee")}
-      </label>
-      {msg && <Notice>{msg}</Notice>}
-      <Button type="submit" disabled={busy}>
-        {t("saveCafe")}
-      </Button>
-    </form>
+        <label className="flex items-center gap-3 text-[15px]">
+          <input type="checkbox" checked={v.specialty} onChange={set("specialty")} className="h-4 w-4 accent-[#5a2e1a]" />
+          {t("specialtyCoffee")}
+        </label>
+        {msg && <Notice>{msg}</Notice>}
+        <Button type="submit" disabled={busy}>
+          {t("saveCafe")}
+        </Button>
+      </form>
+      {id ? (
+        <CafeVerification cafeId={id} verifiedAt={verifiedAt} />
+      ) : (
+        <p className="mx-5 mb-5 text-[13px] text-ink-muted">{t("verifySaveFirst")}</p>
+      )}
+    </>
   );
 }

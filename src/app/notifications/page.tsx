@@ -48,11 +48,29 @@ export default function NotificationsPage() {
 
   const text = (n: Notification) =>
     n.type === "like" ? t("nLike") : n.type === "comment" ? t("nComment") : n.type === "follow" ? t("nFollow") : t("nReview", { cafe: n.cafeName ?? "" });
-  const fromUs = (n: Notification) => n.type === "hidden" || n.type === "report";
+  const fromUs = (n: Notification) => n.type === "hidden" || n.type === "report" || n.type === "cafe";
+  const cafeVerified = (n: Notification) => n.type === "cafe" && n.body === "verified";
   const href = (n: Notification) =>
-    fromUs(n) ? "/terms#moderation" : n.postId ? `/p/${n.postId}` : n.cafeId ? `/cafe/${n.cafeId}` : `/u/${n.actor}`;
-  // body is "<post|comment|review>:<reason>", written by the database when content is hidden
+    n.type === "cafe"
+      ? cafeVerified(n)
+        ? `/cafe/${n.cafeId}`
+        : "/profile"
+      : fromUs(n)
+        ? "/terms#moderation"
+        : n.postId
+          ? `/p/${n.postId}`
+          : n.cafeId
+            ? `/cafe/${n.cafeId}`
+            : `/u/${n.actor}`;
+  // body is "<post|comment|review>:<reason>", written by the database when content is hidden;
+  // for cafés it's "verified" or "rejected:<reason>"
   const hiddenText = (n: Notification) => {
+    if (n.type === "cafe") {
+      const cafe = n.cafeName ?? "";
+      if (cafeVerified(n)) return t("nCafeVerified", { cafe });
+      const reason = (n.body ?? "").split(":")[1] || "other";
+      return t("nCafeRejected", { cafe, reason: t(`vr_${reason}` as MessageKey) });
+    }
     const [what, reason] = (n.body ?? "post:other").split(":");
     // "report": the outcome of something this person reported
     if (n.type === "report") return t(reason === "hidden" ? "nReportHidden" : "nReportKept");
@@ -82,6 +100,7 @@ export default function NotificationsPage() {
                   <p className="min-w-0 flex-1 text-[14px] leading-5">
                     <span className="font-semibold">{t("crema")}</span> {hiddenText(n)}
                     {n.type === "hidden" && <span className="block text-[12.5px] text-accent">{t("nHiddenHelp")}</span>}
+                    {n.type === "cafe" && !cafeVerified(n) && <span className="block text-[12.5px] text-accent">{t("nCafeRejectedHelp")}</span>}
                     <span className="whitespace-nowrap text-[12px] text-ink-muted">{ago(n.createdAt, locale)}</span>
                   </p>
                 ) : (

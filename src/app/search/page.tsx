@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ChallengeCard } from "@/components/ChallengeCard";
 import { Header } from "@/components/Header";
 import { PostGrid } from "@/components/PostGrid";
+import { VerifiedBadge } from "@/components/Icons";
 import { Avatar } from "@/components/ProfileHeader";
 import { Notice, inputCls } from "@/components/ui";
 import { fetchActiveChallenge, search, type Challenge, type SearchResults } from "@/lib/api";
@@ -130,7 +131,9 @@ export default function SearchPage() {
                 {res.cafes.map((c) => (
                   <li key={c.id}>
                     <Link href={`/cafe/${c.id}`} className="block rounded-[16px] border border-line bg-surface px-4 py-3">
-                      <span className="font-display block text-[17px] font-semibold leading-6">{c.name}</span>
+                      <span className="font-display block text-[17px] font-semibold leading-6">
+                        {c.name} {c.verified && <VerifiedBadge label={t("verifiedCafe")} />}
+                      </span>
                       <span className="block text-[13px] text-ink-muted">
                         {[c.area, c.city].filter(Boolean).join(", ")}
                         {c.reviewCount ? ` · ★ ${c.rating.toLocaleString(locale)}` : ""}
