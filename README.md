@@ -1,3 +1,92 @@
 # Crema Club
 
-A social app for coffee lovers.
+A social app for coffee lovers, built as an installable web app (PWA): a vertical photo and video feed, a latte art camera, and a café map with reviews. English and Polish.
+
+## Status
+
+Beta, ready to go live. Without any keys the app runs on built-in sample data, so you can look around. Add Supabase keys to turn on accounts, posting and real data. To put it on the internet, follow [DEPLOY.md](DEPLOY.md).
+
+| Screen | What it does |
+| --- | --- |
+| Feed | Endless vertical feed of photos and videos with likes, saves, comments, coffee details and community averages for the beans |
+| Map | Google map (or a placeholder without a key) with café pins, opening hours, discounts and reviews |
+| Camera | Latte art and Coffee & places modes, circle or grid guide, spirit level, filters, flash, front and back camera, gallery import with cropping |
+| New post | Caption, coffee details (beans, roaster, method, roast, origin), brew data, bean rating, café, weekly challenge |
+| Profile | Your posts, edit profile, café account, settings |
+| Welcome | Pick coffee topics and follow people after signing up |
+| Settings | Language, account, blocked people, who can comment, download my data, delete account, privacy policy and terms |
+
+Language switches between EN and PL and defaults to the browser's language.
+
+## Run it
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+```
+
+To try installing it as an app, use a production build (the service worker only registers there):
+
+```bash
+npm run build && npm start
+```
+
+The camera needs HTTPS or `localhost`.
+
+## Stack
+
+Next.js (App Router) with TypeScript and Tailwind CSS. The web app manifest is `src/app/manifest.ts` and the service worker is `public/sw.js`. Texts for both languages live in `src/lib/i18n.tsx`; sample content is in `src/lib/sample-data.ts`.
+
+## Google Maps
+
+The Map tab uses Google Maps when a key is set, and a simple placeholder map otherwise.
+
+1. In Google Cloud, enable **Maps JavaScript API** and create an API key. Restrict it to your site addresses (HTTP referrers) so it can't be used elsewhere.
+2. Copy `.env.example` to `.env.local` and paste the key after `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY=`.
+3. Restart `npm run dev`.
+
+Never commit `.env.local`. It is ignored by git.
+
+## Backend (Supabase)
+
+Everything the backend needs is in `supabase/`: the database tables, access rules, spam limits and storage bucket are in `supabase/migrations/`, and sample cafés are in `supabase/seed.sql`.
+
+What it covers:
+
+- **Accounts:** email and password, or Google. A profile (username, name, bio, photo) is created on sign-up. Any profile can switch to a café account and add its café to the map. There is no café verification yet.
+- **Posts:** photos from the camera or gallery (resized to 1440 px with a 480 px thumbnail before upload) and videos up to 60 seconds and 50 MB (uploaded as they are, with a thumbnail from the first frame; there is no conversion for streaming yet).
+- **Feed, likes, comments, saves, follows, café reviews** (one review per person per café).
+- **Safety:** report posts and profiles, block people (you stop seeing each other's posts, comments and reviews), automatic hiding after 3 reports from different people, a moderator page for open reports, and spam limits (10 posts an hour, 30 comments per 10 minutes, 10 reviews an hour, 20 reports an hour).
+- **Access rules:** people can only change their own things. Hidden flags, moderator status and ownership can't be changed from the app.
+
+Extras:
+
+- **Notifications** for likes, comments, follows and reviews of your café, with an unread badge on the bell. Blocked people never notify you, and liking or following again doesn't repeat a notification.
+- **Search** for people, cafés (name, district, city) and posts (title, drink, place).
+- **Café page** with description, reviews, posts tagged at the café, and the Crema Club discount: percentage, details and end date, plus a "show at the counter" screen with the member's username and today's date.
+- **Weekly challenge:** moderators create one from the moderation page; people join from the challenge page or tick it on New post, and entries are ranked by likes. Entries close when the challenge ends.
+
+Coffee, privacy and EU basics:
+
+- **Coffee details** on posts (beans, roaster, origin, roast, method) with optional brew data (dose, yield, time, water temperature) and a bean rating. Each post with beans shows **community averages** for the same beans and roaster.
+- **Onboarding:** after signing up, people pick at least 2 coffee topics and can follow suggested people who share them.
+- **Who can comment:** everyone, people I follow, or nobody. The database enforces it.
+- **Download my data** (a JSON file) and **delete account** (removes the person's files, profile, posts, comments, reviews and café).
+- **Privacy policy and terms** in EN and PL, and a required 16+ and terms checkbox on sign-up.
+- **Moderation notices:** when content is hidden, its author is told why; when moderators decide on a report, the people who reported it are told the outcome (EU Digital Services Act).
+
+### Set it up
+
+These steps are for trying the backend from your computer. For the public launch (Vercel, email sender, Google sign-in, Maps key, legal pages), follow [DEPLOY.md](DEPLOY.md).
+
+1. Create a free project at [supabase.com](https://supabase.com).
+2. Create the tables. Either paste each file in `supabase/migrations/` into the SQL editor and run them in order (`20261220120000_init.sql`, `20261220140000_extras.sql`, `20261220150000_brew_settings_privacy.sql`), or run `npx supabase link` then `npx supabase db push`. Optionally run `supabase/seed.sql` for three sample cafés in Kraków.
+3. In **Project Settings > API keys**, copy the project URL and the publishable key into `.env.local` (see `.env.example`).
+4. In **Authentication > URL configuration**, set the site URL to `http://localhost:3000` for now (and add your real address when you deploy).
+5. For Google sign-in, turn on **Authentication > Sign In / Providers > Google** and add a Google OAuth client ID and secret.
+6. Restart `npm run dev`.
+7. To make yourself a moderator, run in the SQL editor: `update public.profiles set is_moderator = true where username = 'your.username';`
+
+### Run Supabase on your computer instead
+
+With Docker installed: `npx supabase start` starts a local Supabase with the tables and sample cafés already in place, and prints the URL and publishable key to put in `.env.local`.
