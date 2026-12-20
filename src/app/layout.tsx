@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { DM_Sans, Fraunces } from "next/font/google";
 import { Suspense } from "react";
 import { BottomNav, BottomNavView } from "@/components/BottomNav";
+import { OfflineBanner } from "@/components/OfflineBanner";
+import { OnboardingGate } from "@/components/OnboardingGate";
 import { Providers } from "@/components/Providers";
 import "./globals.css";
 
@@ -29,11 +31,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Providers>
           {/* On phones the app fills the screen; on larger screens it sits in a phone-sized frame like the Figma. */}
           <div className="relative flex h-dvh w-full flex-col overflow-hidden bg-bg md:h-[min(844px,calc(100dvh-48px))] md:w-[390px] md:rounded-[40px] md:border md:border-line md:shadow-[0_28px_60px_-24px_rgba(43,22,13,0.45)]">
+            <OfflineBanner />
             <main className="relative min-h-0 flex-1 overflow-y-auto">
               <Suspense fallback={null}>{children}</Suspense>
             </main>
             <Suspense fallback={<BottomNavView pathname="" />}>
               <BottomNav />
+            </Suspense>
+            <Suspense fallback={null}>
+              <OnboardingGate />
             </Suspense>
           </div>
         </Providers>

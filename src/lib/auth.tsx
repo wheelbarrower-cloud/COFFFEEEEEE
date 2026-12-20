@@ -12,6 +12,9 @@ export type Profile = {
   avatar_path: string | null;
   kind: "person" | "cafe";
   is_moderator: boolean;
+  /** null until the person finishes onboarding */
+  interests: string[] | null;
+  comment_policy: "everyone" | "following" | "nobody";
 };
 
 type Auth = {

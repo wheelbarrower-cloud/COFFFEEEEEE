@@ -4,16 +4,19 @@ A social app for coffee lovers, built as an installable web app (PWA): a vertica
 
 ## Status
 
-Beta. Without any keys the app runs on built-in sample data. Add Supabase keys (below) to turn on accounts, posting and real data.
+Beta, ready to go live. Without any keys the app runs on built-in sample data, so you can look around. Add Supabase keys to turn on accounts, posting and real data. To put it on the internet, follow [DEPLOY.md](DEPLOY.md).
 
-| Tab | What works now | Still to do |
-| --- | --- | --- |
-| Feed | Sample posts, like (tap or double-tap), save, comments | Real posts, video playback, uploads |
-| Cafés | Placeholder map, café list with ratings, reviews you can add | Real map and location, café data |
-| Camera | Live camera with a circle guide for latte art, square capture | Posting the photo to the feed |
-| Profile | Placeholder profile and post grid | Accounts |
+| Screen | What it does |
+| --- | --- |
+| Feed | Endless vertical feed of photos and videos with likes, saves, comments, coffee details and community averages for the beans |
+| Map | Google map (or a placeholder without a key) with café pins, opening hours, discounts and reviews |
+| Camera | Latte art and Coffee & places modes, circle or grid guide, spirit level, filters, flash, front and back camera, gallery import with cropping |
+| New post | Caption, coffee details (beans, roaster, method, roast, origin), brew data, bean rating, café, weekly challenge |
+| Profile | Your posts, edit profile, café account, settings |
+| Welcome | Pick coffee topics and follow people after signing up |
+| Settings | Language, account, blocked people, who can comment, download my data, delete account, privacy policy and terms |
 
-Language switches between EN and PL (top right) and defaults to the browser's language.
+Language switches between EN and PL and defaults to the browser's language.
 
 ## Run it
 
@@ -63,10 +66,21 @@ Extras:
 - **Café page** with description, reviews, posts tagged at the café, and the Crema Club discount: percentage, details and end date, plus a "show at the counter" screen with the member's username and today's date.
 - **Weekly challenge:** moderators create one from the moderation page; people join from the challenge page or tick it on New post, and entries are ranked by likes. Entries close when the challenge ends.
 
+Coffee, privacy and EU basics:
+
+- **Coffee details** on posts (beans, roaster, origin, roast, method) with optional brew data (dose, yield, time, water temperature) and a bean rating. Each post with beans shows **community averages** for the same beans and roaster.
+- **Onboarding:** after signing up, people pick at least 2 coffee topics and can follow suggested people who share them.
+- **Who can comment:** everyone, people I follow, or nobody. The database enforces it.
+- **Download my data** (a JSON file) and **delete account** (removes the person's files, profile, posts, comments, reviews and café).
+- **Privacy policy and terms** in EN and PL, and a required 16+ and terms checkbox on sign-up.
+- **Moderation notices:** when content is hidden, its author is told why; when moderators decide on a report, the people who reported it are told the outcome (EU Digital Services Act).
+
 ### Set it up
 
+These steps are for trying the backend from your computer. For the public launch (Vercel, email sender, Google sign-in, Maps key, legal pages), follow [DEPLOY.md](DEPLOY.md).
+
 1. Create a free project at [supabase.com](https://supabase.com).
-2. Create the tables. Either paste each file in `supabase/migrations/` into the SQL editor and run them in order (oldest first), or run `npx supabase link` then `npx supabase db push`. Optionally run `supabase/seed.sql` for three sample cafés in Kraków.
+2. Create the tables. Either paste each file in `supabase/migrations/` into the SQL editor and run them in order (`20261220120000_init.sql`, `20261220140000_extras.sql`, `20261220150000_brew_settings_privacy.sql`), or run `npx supabase link` then `npx supabase db push`. Optionally run `supabase/seed.sql` for three sample cafés in Kraków.
 3. In **Project Settings > API keys**, copy the project URL and the publishable key into `.env.local` (see `.env.example`).
 4. In **Authentication > URL configuration**, set the site URL to `http://localhost:3000` for now (and add your real address when you deploy).
 5. For Google sign-in, turn on **Authentication > Sign In / Providers > Google** and add a Google OAuth client ID and secret.

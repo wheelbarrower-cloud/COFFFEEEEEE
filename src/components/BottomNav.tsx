@@ -15,7 +15,10 @@ const right: { href: string; key: MessageKey; icon: React.ReactNode }[] = [
 ];
 
 export function BottomNav() {
-  return <BottomNavView pathname={usePathname()} />;
+  const pathname = usePathname();
+  // onboarding is a focused, full-screen flow
+  if (pathname.startsWith("/welcome")) return null;
+  return <BottomNavView pathname={pathname} />;
 }
 
 /** The bar itself; also used as the static fallback before the current path is known. */

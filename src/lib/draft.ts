@@ -1,5 +1,5 @@
 // Holds the photo or video picked in the camera until the New post screen takes it.
-export type Draft = { blob: Blob; kind: "photo" | "video" };
+export type Draft = { blob: Blob; kind: "photo" | "video"; source: "camera" | "gallery"; mode: "latte" | "places" };
 
 let draft: Draft | null = null;
 

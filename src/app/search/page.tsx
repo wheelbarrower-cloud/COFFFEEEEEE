@@ -9,14 +9,14 @@ import { Avatar } from "@/components/ProfileHeader";
 import { Notice, inputCls } from "@/components/ui";
 import { fetchActiveChallenge, search, type Challenge, type SearchResults } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type MessageKey } from "@/lib/i18n";
 import { backendOn } from "@/lib/supabase";
 
 type Tab = "people" | "cafes" | "posts";
 
 export default function SearchPage() {
   const { t, locale } = useI18n();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const [q, setQ] = useState("");
   const [tab, setTab] = useState<Tab>("people");
   const [res, setRes] = useState<SearchResults | null>(null);
@@ -65,6 +65,26 @@ export default function SearchPage() {
       {!res ? (
         <div className="space-y-3 px-5 py-4">
           {q.trim().length === 1 && <p className="text-[13px] text-ink-muted">{t("typeToSearch")}</p>}
+          {!!profile?.interests?.length && (
+            <div>
+              <p className="mb-2 text-[13px] font-medium text-ink-muted">{t("yourTopics")}</p>
+              <div className="flex flex-wrap gap-2">
+                {profile.interests.map((topic) => {
+                  const label = t(`t_${topic}` as MessageKey);
+                  return (
+                    <button
+                      key={topic}
+                      type="button"
+                      onClick={() => setQ(label.toLocaleLowerCase(locale))}
+                      className="rounded-full border border-line bg-surface px-3 py-1.5 text-[13px] font-medium"
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
           {challenge && <ChallengeCard c={challenge} />}
         </div>
       ) : (

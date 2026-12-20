@@ -4,9 +4,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { LanguageToggle } from "@/components/LanguageToggle";
+import { Rich } from "@/components/Rich";
 import { Button, Field, Notice, inputCls } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
+import { LEGAL } from "@/lib/legal";
 import { backendOn, sb } from "@/lib/supabase";
 
 export default function LoginPage() {
@@ -16,6 +18,7 @@ export default function LoginPage() {
   const [mode, setMode] = useState<"in" | "up">("in");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [agreed, setAgreed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
@@ -31,7 +34,15 @@ export default function LoginPage() {
     const res =
       mode === "in"
         ? await auth.signInWithPassword({ email, password })
-        : await auth.signUp({ email, password, options: { emailRedirectTo: `${location.origin}/profile` } });
+        : await auth.signUp({
+            email,
+            password,
+            options: {
+              emailRedirectTo: `${location.origin}/profile`,
+              // a record of what the person agreed to, kept with their account
+              data: { terms_accepted_at: new Date().toISOString(), terms_version: LEGAL.updated },
+            },
+          });
     setBusy(false);
     if (res.error) return setMsg(res.error.message);
     if (mode === "up" && !res.data.session) setMsg(t("checkEmail"));
@@ -61,6 +72,9 @@ export default function LoginPage() {
           <Button type="button" variant="secondary" onClick={google} className="mt-8 w-full">
             {t("continueGoogle")}
           </Button>
+          <p className="mt-2 text-center text-[11.5px] leading-4 text-ink-muted">
+            <Rich text={t("byContinuing")} parts={legalLinks(t("termsLink"), t("privacyLink"))} />
+          </p>
           <div className="my-5 flex items-center gap-3 text-[12px] text-ink-muted">
             <span className="h-px flex-1 bg-line" />
             {t("or")}
@@ -81,8 +95,22 @@ export default function LoginPage() {
                 className={inputCls}
               />
             </Field>
+            {mode === "up" && (
+              <label className="flex items-start gap-3 text-[13px] leading-[18px]">
+                <input
+                  type="checkbox"
+                  required
+                  checked={agreed}
+                  onChange={(e) => setAgreed(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-[#5a2e1a]"
+                />
+                <span>
+                  <Rich text={t("consent")} parts={legalLinks(t("termsLink"), t("privacyLink"))} />
+                </span>
+              </label>
+            )}
             {msg && <Notice>{msg}</Notice>}
-            <Button type="submit" disabled={busy} className="w-full">
+            <Button type="submit" disabled={busy || (mode === "up" && !agreed)} className="w-full">
               {mode === "in" ? t("signIn") : t("signUp")}
             </Button>
           </form>
@@ -97,4 +125,21 @@ export default function LoginPage() {
       </Link>
     </div>
   );
+}
+
+/** Links to the legal pages; they open in a new tab so the form keeps what was typed. */
+function legalLinks(terms: string, privacy: string) {
+  const cls = "font-medium text-accent underline underline-offset-2";
+  return {
+    terms: (
+      <Link href="/terms" target="_blank" rel="noopener" className={cls}>
+        {terms}
+      </Link>
+    ),
+    privacy: (
+      <Link href="/privacy" target="_blank" rel="noopener" className={cls}>
+        {privacy}
+      </Link>
+    ),
+  };
 }

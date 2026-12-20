@@ -1,6 +1,20 @@
 // Minimal service worker: caches the app shell so the PWA opens offline.
-const CACHE = "crema-v2";
-const SHELL = ["/", "/map", "/camera", "/saved", "/profile", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png"];
+const CACHE = "crema-v3";
+const SHELL = [
+  "/",
+  "/map",
+  "/camera",
+  "/new",
+  "/saved",
+  "/profile",
+  "/settings",
+  "/welcome",
+  "/privacy",
+  "/terms",
+  "/manifest.webmanifest",
+  "/icon-192.png",
+  "/icon-512.png",
+];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

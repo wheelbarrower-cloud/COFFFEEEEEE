@@ -21,6 +21,9 @@ export type FeedPost = {
   saved: boolean;
   cafeId?: string | null;
   challengeId?: string | null;
+  coffee?: CoffeeFields;
+  /** the author has turned comments off */
+  commentsOff?: boolean;
   /** present only for built-in sample posts */
   sample?: Post;
 };
@@ -51,7 +54,7 @@ export function sampleCafeList(): Cafe[] {
 }
 
 const POST_SELECT =
-  "id, kind, media_path, thumb_path, duration_s, title, drink, place, author_id, cafe_id, challenge_id, author:profiles!posts_author_id_fkey(username, avatar_path), likes(count), comments(count)";
+  "id, kind, media_path, thumb_path, duration_s, title, drink, place, author_id, cafe_id, challenge_id, beans, roaster, origin, roast, method, dose_g, yield_g, brew_time_s, temp_c, bean_rating, author:profiles!posts_author_id_fkey(username, avatar_path, comment_policy), likes(count), comments(count)";
 
 type PostRow = {
   id: string;
@@ -65,9 +68,22 @@ type PostRow = {
   author_id: string;
   cafe_id: string | null;
   challenge_id: string | null;
-  author: { username: string; avatar_path: string | null } | null;
+  author: { username: string; avatar_path: string | null; comment_policy: string } | null;
   likes: { count: number }[];
   comments: { count: number }[];
+} & CoffeeFields;
+
+export type CoffeeFields = {
+  beans: string | null;
+  roaster: string | null;
+  origin: string | null;
+  roast: "light" | "medium" | "dark" | null;
+  method: string | null;
+  dose_g: number | null;
+  yield_g: number | null;
+  brew_time_s: number | null;
+  temp_c: number | null;
+  bean_rating: number | null;
 };
 
 async function withMine(rows: PostRow[], userId?: string): Promise<FeedPost[]> {
@@ -100,6 +116,22 @@ async function withMine(rows: PostRow[], userId?: string): Promise<FeedPost[]> {
     saved: saved.has(r.id),
     cafeId: r.cafe_id,
     challengeId: r.challenge_id,
+    commentsOff: r.author?.comment_policy === "nobody" && r.author_id !== userId,
+    coffee:
+      r.beans || r.method || r.roaster || r.origin || r.roast
+        ? {
+            beans: r.beans,
+            roaster: r.roaster,
+            origin: r.origin,
+            roast: r.roast,
+            method: r.method,
+            dose_g: r.dose_g,
+            yield_g: r.yield_g,
+            brew_time_s: r.brew_time_s,
+            temp_c: r.temp_c,
+            bean_rating: r.bean_rating,
+          }
+        : undefined,
   }));
 }
 
@@ -307,7 +339,7 @@ export async function createPost(values: {
   place: string | null;
   cafe_id: string | null;
   challenge_id: string | null;
-}) {
+} & Partial<CoffeeFields>) {
   const { error } = await sb().from("posts").insert(values);
   if (error) throw error;
 }
@@ -352,8 +384,9 @@ export async function moderate(reportId: string, action: "hide" | "restore" | "d
 }
 
 /** Friendly message key for a Supabase error. */
-export function errorKey(e: unknown): "errRateLimited" | "errAlreadyReviewed" | "errChallengeClosed" | "errGeneric" {
+export function errorKey(e: unknown): "errRateLimited" | "errAlreadyReviewed" | "errChallengeClosed" | "errCommentsOff" | "errGeneric" {
   const err = e as { message?: string; code?: string };
+  if (err?.code === "42501" && err?.message?.includes("comments")) return "errCommentsOff";
   if (err?.message?.includes("rate_limited")) return "errRateLimited";
   if (err?.message?.includes("challenge_closed")) return "errChallengeClosed";
   if (err?.code === "23505") return "errAlreadyReviewed";
@@ -436,7 +469,7 @@ export async function createChallenge(values: Omit<Challenge, "id">) {
 
 export type Notification = {
   id: string;
-  type: "like" | "comment" | "follow" | "review";
+  type: "like" | "comment" | "follow" | "review" | "hidden" | "report";
   actor: string;
   actorAvatar?: string;
   postId: string | null;
@@ -509,7 +542,7 @@ export async function search(q: string, userId?: string): Promise<SearchResults>
   const [people, cafes, posts] = await Promise.all([
     sb().from("profiles").select("id, username, display_name, avatar_path, kind").or(`username.ilike."${like}",display_name.ilike."${like}"`).limit(20),
     sb().from("cafe_stats").select("*").or(`name.ilike."${like}",city.ilike."${like}",area.ilike."${like}"`).limit(20),
-    sb().from("posts").select(POST_SELECT).or(`title.ilike."${like}",drink.ilike."${like}",place.ilike."${like}"`).order("created_at", { ascending: false }).limit(30),
+    sb().from("posts").select(POST_SELECT).or(`title.ilike."${like}",drink.ilike."${like}",place.ilike."${like}",beans.ilike."${like}",roaster.ilike."${like}",origin.ilike."${like}"`).order("created_at", { ascending: false }).limit(30),
   ]);
   return {
     people: ((people.data ?? []) as { id: string; username: string; display_name: string | null; avatar_path: string | null; kind: string }[]).map((p) => ({
@@ -522,4 +555,128 @@ export async function search(q: string, userId?: string): Promise<SearchResults>
     cafes: ((cafes.data ?? []) as CafeRow[]).map(rowToCafe),
     posts: await withMine((posts.data ?? []) as unknown as PostRow[], userId),
   };
+}
+
+// ---- coffee ----
+
+export type BeanAverages = {
+  posts: number;
+  rating: number | null;
+  ratings: number;
+  dose_g: number | null;
+  ratio: number | null;
+  temp_c: number | null;
+  brew_time_s: number | null;
+};
+
+export async function fetchBeanAverages(beans: string, roaster: string | null): Promise<BeanAverages | null> {
+  const { data } = await sb()
+    .from("bean_averages")
+    .select("posts, rating, ratings, dose_g, ratio, temp_c, brew_time_s")
+    .eq("beans_key", beans.trim().toLowerCase())
+    .eq("roaster_key", (roaster ?? "").trim().toLowerCase())
+    .maybeSingle();
+  return (data as BeanAverages) ?? null;
+}
+
+/** Days in a row (ending today or yesterday) with at least one post. */
+export async function fetchStreak(userId: string): Promise<number> {
+  const { data } = await sb().from("posts").select("created_at").eq("author_id", userId).order("created_at", { ascending: false }).limit(400);
+  const days = new Set((data ?? []).map((r: { created_at: string }) => new Date(r.created_at).toDateString()));
+  const d = new Date();
+  if (!days.has(d.toDateString())) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (days.has(d.toDateString())) {
+    n++;
+    d.setDate(d.getDate() - 1);
+  }
+  return n;
+}
+
+// ---- profile settings ----
+
+export async function updateMyProfile(userId: string, values: Record<string, unknown>) {
+  const { error } = await sb().from("profiles").update(values).eq("id", userId);
+  if (error) throw error;
+}
+
+/** Active people to follow, those who share the most interests first. */
+export async function suggestedPeople(userId: string, interests: string[] = []) {
+  const { data: stats } = await sb().from("profile_stats").select("id, posts").neq("id", userId).order("posts", { ascending: false }).limit(30);
+  const ids = (stats ?? []).map((s: { id: string }) => s.id);
+  if (!ids.length) return [];
+  const { data } = await sb().from("profiles").select("id, username, display_name, avatar_path, interests").in("id", ids);
+  const activity = new Map(ids.map((id, i) => [id, i]));
+  const shared = (p: { interests: string[] | null }) => (p.interests ?? []).filter((x) => interests.includes(x)).length;
+  return ((data ?? []) as { id: string; username: string; display_name: string | null; avatar_path: string | null; interests: string[] | null }[])
+    .sort((a, b) => shared(b) - shared(a) || (activity.get(a.id) ?? 0) - (activity.get(b.id) ?? 0))
+    .slice(0, 12)
+    .map((p) => ({ id: p.id, username: p.username, name: p.display_name, avatarUrl: mediaUrl(p.avatar_path) }));
+}
+
+export async function fetchBlocked(userId: string) {
+  const { data } = await sb()
+    .from("blocks")
+    .select("blocked_id, profile:profiles!blocks_blocked_id_fkey(username)")
+    .eq("blocker_id", userId);
+  return ((data ?? []) as unknown as { blocked_id: string; profile: { username: string } | null }[]).map((b) => ({
+    id: b.blocked_id,
+    username: b.profile?.username ?? "unknown",
+  }));
+}
+
+// ---- your data ----
+
+/** Everything stored about the signed-in person, as one JSON object. */
+export async function exportMyData(userId: string) {
+  const c = sb();
+  const q = async (table: string, col: string) => (await c.from(table).select("*").eq(col, userId)).data ?? [];
+  const [profile, posts, comments, likes, saves, following, followers, reviews, reports, blocks, cafes, notifications] = await Promise.all([
+    q("profiles", "id"),
+    q("posts", "author_id"),
+    q("comments", "author_id"),
+    q("likes", "user_id"),
+    q("saves", "user_id"),
+    q("follows", "follower_id"),
+    q("follows", "followee_id"),
+    q("reviews", "author_id"),
+    q("reports", "reporter_id"),
+    q("blocks", "blocker_id"),
+    q("cafes", "owner_id"),
+    q("notifications", "recipient_id"),
+  ]);
+  const { data: files } = await c.storage.from("media").list(userId, { limit: 1000 });
+  const { data: auth } = await c.auth.getUser();
+  return {
+    exported_at: new Date().toISOString(),
+    account: { id: auth.user?.id, email: auth.user?.email, created_at: auth.user?.created_at },
+    profile: profile[0] ?? null,
+    posts,
+    comments,
+    likes,
+    saves,
+    following,
+    followers,
+    reviews,
+    reports,
+    blocks,
+    cafes,
+    notifications,
+    files: (files ?? []).map((f) => mediaUrl(`${userId}/${f.name}`)),
+  };
+}
+
+/** Removes the person's files, then their account and everything linked to it. */
+export async function deleteMyAccount(userId: string) {
+  const c = sb();
+  for (;;) {
+    const { data } = await c.storage.from("media").list(userId, { limit: 100 });
+    if (!data?.length) break;
+    const { error } = await c.storage.from("media").remove(data.map((f) => `${userId}/${f.name}`));
+    if (error) throw error;
+  }
+  const { error } = await c.rpc("delete_my_account");
+  if (error) throw error;
+  // the account and its sessions are gone on the server, so only clear this device
+  await c.auth.signOut({ scope: "local" });
 }

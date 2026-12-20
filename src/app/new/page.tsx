@@ -2,16 +2,22 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Cropper, cropImage, type CropRect } from "@/components/Cropper";
 import { Header } from "@/components/Header";
+import { OfflineIcon } from "@/components/Icons";
 import { Button, Field, Notice, inputCls } from "@/components/ui";
 import { createPost, errorKey, fetchActiveChallenge, fetchCafes, uploadMedia, type Challenge } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { METHODS, ROASTS } from "@/lib/coffee";
 import { clearDraft, peekChallengeDraft, peekDraft, setChallengeDraft, type Draft } from "@/lib/draft";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import { MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS, compressImage, videoInfo } from "@/lib/media";
 import type { Cafe } from "@/lib/sample-data";
 import { backendOn } from "@/lib/supabase";
+
+
+const num = (v: string) => (v.trim() === "" ? null : Number(v.replace(",", ".")));
 
 export default function NewPostPage() {
   const { t, locale } = useI18n();
@@ -19,15 +25,21 @@ export default function NewPostPage() {
   const router = useRouter();
   const [draft] = useState<Draft | null>(() => peekDraft());
   const preview = useMemo(() => (draft ? URL.createObjectURL(draft.blob) : null), [draft]);
+  const crop = useRef<CropRect | null>(null);
+  const onCrop = useCallback((r: CropRect) => (crop.current = r), []);
+
   const [title, setTitle] = useState("");
-  const [drink, setDrink] = useState("");
   const [place, setPlace] = useState("");
   const [cafeId, setCafeId] = useState("");
+  const [coffee, setCoffee] = useState({ beans: "", roaster: "", origin: "", roast: "", method: "" });
+  const [brew, setBrew] = useState({ dose_g: "", yield_g: "", brew_time_s: "", temp_c: "" });
+  const [rating, setRating] = useState(0);
   const [cafes, setCafes] = useState<Cafe[]>([]);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<MessageKey | null>(null);
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [enter, setEnter] = useState(false);
+  const waiting = useRef(false);
 
   useEffect(() => {
     if (backendOn && ready && !user) router.replace("/login");
@@ -42,9 +54,28 @@ export default function NewPostPage() {
     });
   }, []);
 
-  async function publish(e: React.FormEvent) {
-    e.preventDefault();
+  const filled = Object.values(coffee).filter((v) => v.trim()).length;
+  const cropping = draft?.kind === "photo" && draft.source === "gallery";
+
+  async function publish() {
     if (!draft || !user) return;
+    if (filled < 2) return setMsg("needTwo");
+    if (!navigator.onLine) {
+      // send it as soon as the connection is back (once, however often Publish is tapped)
+      setMsg("offlineSaved");
+      if (!waiting.current) {
+        waiting.current = true;
+        window.addEventListener(
+          "online",
+          () => {
+            waiting.current = false;
+            publish();
+          },
+          { once: true },
+        );
+      }
+      return;
+    }
     setBusy(true);
     setMsg(null);
     try {
@@ -59,8 +90,9 @@ export default function NewPostPage() {
         thumb = info.thumb;
         duration = Math.round(info.duration * 10) / 10;
       } else {
-        media = await compressImage(draft.blob, 1440, 0.85);
-        thumb = await compressImage(draft.blob, 480, 0.75);
+        const source = cropping && crop.current ? await cropImage(draft.blob, crop.current) : draft.blob;
+        media = await compressImage(source, 1440, 0.85);
+        thumb = await compressImage(source, 480, 0.75);
       }
       const ext = draft.kind === "video" ? (draft.blob.type.includes("webm") ? "webm" : draft.blob.type.includes("quicktime") ? "mov" : "mp4") : "jpg";
       const [media_path, thumb_path] = await Promise.all([uploadMedia(user.id, media, ext), uploadMedia(user.id, thumb, "jpg")]);
@@ -71,10 +103,20 @@ export default function NewPostPage() {
         thumb_path,
         duration_s: duration,
         title: title.trim(),
-        drink: drink.trim() || null,
+        drink: coffee.method ? t(`m_${coffee.method}` as MessageKey) : null,
         place: place.trim() || (cafe ? [cafe.name, cafe.area].filter(Boolean).join(", ") : null),
         cafe_id: cafeId || null,
         challenge_id: enter && challenge ? challenge.id : null,
+        beans: coffee.beans.trim() || null,
+        roaster: coffee.roaster.trim() || null,
+        origin: coffee.origin.trim() || null,
+        roast: (coffee.roast || null) as "light" | "medium" | "dark" | null,
+        method: coffee.method || null,
+        dose_g: num(brew.dose_g),
+        yield_g: num(brew.yield_g),
+        brew_time_s: num(brew.brew_time_s),
+        temp_c: num(brew.temp_c),
+        bean_rating: rating || null,
       });
       clearDraft();
       setChallengeDraft(null);
@@ -86,11 +128,21 @@ export default function NewPostPage() {
     }
   }
 
+  const sectionTitle = "font-display text-[17px] font-semibold leading-6";
+
   return (
     <>
       <Header title={t("newPostTitle")} />
-      <form onSubmit={publish} className="space-y-4 px-5 pb-8">
-        {preview ? (
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          publish();
+        }}
+        className="space-y-5 px-5 pb-8"
+      >
+        {preview && cropping ? (
+          <Cropper src={preview} aspect={draft?.mode === "places" ? 4 / 5 : 1} circle={draft?.mode !== "places"} onChange={onCrop} />
+        ) : preview ? (
           <div className="relative mx-auto aspect-square w-2/3 overflow-hidden rounded-[20px] bg-accent">
             {draft?.kind === "video" ? (
               <video src={preview} muted loop autoPlay playsInline className="h-full w-full object-cover" />
@@ -108,34 +160,118 @@ export default function NewPostPage() {
           </Notice>
         )}
         {!backendOn && <Notice>{t("needsBackend")}</Notice>}
+
         <Field label={t("caption")}>
           <input required maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={t("captionHint")} className={inputCls} />
         </Field>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label={t("drink")}>
-            <input maxLength={40} value={drink} onChange={(e) => setDrink(e.target.value)} placeholder="Flat white" className={inputCls} />
+
+        <section className="space-y-3">
+          <div>
+            <h2 className={sectionTitle}>{t("coffeeDetails")}</h2>
+            <p className="text-[12px] leading-4 text-ink-muted">{t("coffeeHint")}</p>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={t("beans")}>
+              <input maxLength={60} value={coffee.beans} onChange={(e) => setCoffee({ ...coffee, beans: e.target.value })} placeholder={t("eg", { v: "Ethiopia Guji" })} className={inputCls} />
+            </Field>
+            <Field label={t("roaster")}>
+              <input maxLength={60} value={coffee.roaster} onChange={(e) => setCoffee({ ...coffee, roaster: e.target.value })} className={inputCls} />
+            </Field>
+            <Field label={t("method")}>
+              <select value={coffee.method} onChange={(e) => setCoffee({ ...coffee, method: e.target.value })} className={inputCls}>
+                <option value="">{t("choose")}</option>
+                {METHODS.map((m) => (
+                  <option key={m} value={m}>
+                    {t(`m_${m}` as MessageKey)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={t("roast")}>
+              <select value={coffee.roast} onChange={(e) => setCoffee({ ...coffee, roast: e.target.value })} className={inputCls}>
+                <option value="">{t("choose")}</option>
+                {ROASTS.map(([v, k]) => (
+                  <option key={v} value={v}>
+                    {t(k)}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+          <Field label={t("origin")}>
+            <input maxLength={60} value={coffee.origin} onChange={(e) => setCoffee({ ...coffee, origin: e.target.value })} className={inputCls} />
           </Field>
-          <Field label={t("cafe")}>
-            <select value={cafeId} onChange={(e) => setCafeId(e.target.value)} className={inputCls}>
-              <option value="">{t("noCafe")}</option>
-              {cafes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
+        </section>
+
+        <section className="space-y-3">
+          <div>
+            <h2 className={sectionTitle}>{t("brewData")}</h2>
+            <p className="text-[12px] leading-4 text-ink-muted">{t("brewHint")}</p>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {(
+              [
+                ["dose_g", "dose", "18"],
+                ["yield_g", "yieldG", "36"],
+                ["brew_time_s", "brewTime", "28"],
+                ["temp_c", "temp", "93"],
+              ] as const
+            ).map(([k, label, ph]) => (
+              <Field key={k} label={t(label)}>
+                <input inputMode="decimal" value={brew[k]} onChange={(e) => setBrew({ ...brew, [k]: e.target.value })} placeholder={t("eg", { v: ph })} className={inputCls} />
+              </Field>
+            ))}
+          </div>
+          <div>
+            <span className="mb-1 block text-[13px] font-medium">{t("beanRating")}</span>
+            <div role="radiogroup" aria-label={t("beanRating")} className="flex gap-1 text-[24px]">
+              {[1, 2, 3, 4, 5].map((n) => (
+                <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={`${n}`} onClick={() => setRating(rating === n ? 0 : n)} className={n <= rating ? "text-accent" : "text-line"}>
+                  ★
+                </button>
               ))}
-            </select>
-          </Field>
-        </div>
-        <Field label={t("place")}>
-          <input maxLength={80} value={place} onChange={(e) => setPlace(e.target.value)} placeholder="Kraków" className={inputCls} />
-        </Field>
-        {challenge && (
-          <label className="flex items-start gap-3 rounded-[14px] bg-surface px-4 py-3 text-[14px] leading-5">
-            <input type="checkbox" checked={enter} onChange={(e) => setEnter(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#5a2e1a]" />
-            {t("enterChallenge", { title: locale === "pl" ? challenge.title_pl : challenge.title_en })}
-          </label>
+            </div>
+          </div>
+        </section>
+
+        <section className="space-y-3">
+          <div className="grid grid-cols-2 gap-3">
+            <Field label={t("cafe")}>
+              <select value={cafeId} onChange={(e) => setCafeId(e.target.value)} className={inputCls}>
+                <option value="">{t("noCafe")}</option>
+                {cafes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label={t("place")}>
+              <input maxLength={80} value={place} onChange={(e) => setPlace(e.target.value)} placeholder={t("eg", { v: "Kraków" })} className={inputCls} />
+            </Field>
+          </div>
+          {challenge && (
+            <label className="flex items-start gap-3 rounded-[14px] bg-surface px-4 py-3 text-[14px] leading-5">
+              <input type="checkbox" checked={enter} onChange={(e) => setEnter(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#5a2e1a]" />
+              {t("enterChallenge", { title: locale === "pl" ? challenge.title_pl : challenge.title_en })}
+            </label>
+          )}
+        </section>
+
+        {msg === "offlineSaved" ? (
+          <div role="status" className="rounded-[20px] border border-line bg-surface/70 px-5 py-5 text-center">
+            <span className="mx-auto grid h-11 w-11 place-items-center rounded-full bg-surface-strong text-ink">
+              <OfflineIcon />
+            </span>
+            <p className="font-display mt-3 text-[17px] font-semibold leading-6">{t("noConnection")}</p>
+            <p className="mx-auto mt-1 max-w-[32ch] text-[13px] leading-[18px] text-ink-muted">{t("offlineSaved")}</p>
+            <Button type="submit" variant="secondary" className="mt-4 !px-4 !py-2 !text-[13px]">
+              {t("tryAgain")}
+            </Button>
+          </div>
+        ) : (
+          msg && <Notice>{t(msg)}</Notice>
         )}
-        {msg && <Notice>{t(msg)}</Notice>}
         <Button type="submit" disabled={busy || !draft || !backendOn || !user} className="w-full">
           {busy ? t("publishing") : t("publish")}
         </Button>
