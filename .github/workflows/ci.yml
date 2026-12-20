@@ -50,7 +50,8 @@ jobs:
           cache: npm
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          # a fixed version: "latest" asks GitHub's API, which often refuses shared runners (rate limit)
+          version: 3.7.0
       - run: npm ci
       - name: Make throwaway keys for the background functions in this run
         run: node scripts/function-keys.mjs --local --github-env
