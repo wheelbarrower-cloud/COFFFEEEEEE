@@ -25,7 +25,7 @@ export function BottomNav() {
         <Link
           href={tab.href}
           aria-current={active ? "page" : undefined}
-          className={`flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium leading-[14px] ${
+          className={`flex flex-col items-center gap-0.5 py-1.5 text-[10.5px] font-medium leading-[14px] tracking-wide ${
             active ? "text-accent" : "text-ink-muted"
           }`}
         >
@@ -37,7 +37,7 @@ export function BottomNav() {
   };
 
   return (
-    <nav aria-label="Main" className="shrink-0 rounded-t-[20px] border-t border-line bg-bg pb-[env(safe-area-inset-bottom)]">
+    <nav aria-label="Main" className="shrink-0 border-t border-line/70 bg-bg/95 backdrop-blur pb-[env(safe-area-inset-bottom)]">
       <ul className="flex items-center px-1">
         {left.map(item)}
         <li className="flex flex-1 justify-center">
@@ -45,7 +45,7 @@ export function BottomNav() {
             href="/camera"
             aria-label={t("newPost")}
             aria-current={pathname.startsWith("/camera") ? "page" : undefined}
-            className="grid h-11 w-11 place-items-center rounded-full bg-accent text-on-accent"
+            className="grid h-10 w-10 place-items-center rounded-full bg-accent text-on-accent shadow-[0_6px_14px_-6px_rgba(90,46,26,0.7)]"
           >
             <PlusIcon />
           </Link>

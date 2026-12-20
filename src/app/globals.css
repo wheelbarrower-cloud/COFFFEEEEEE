@@ -48,3 +48,23 @@ body {
     transition: none !important;
   }
 }
+
+/* No visible scrollbars anywhere; scrolling still works */
+* {
+  scrollbar-width: none;
+}
+*::-webkit-scrollbar {
+  display: none;
+}
+
+button {
+  transition: transform 120ms ease, background-color 160ms ease, color 160ms ease;
+}
+button:active {
+  transform: scale(0.96);
+}
+
+body {
+  font-feature-settings: "ss01", "tnum";
+  -webkit-font-smoothing: antialiased;
+}

@@ -2,8 +2,8 @@ import { LanguageToggle } from "./LanguageToggle";
 
 export function Header({ title, action }: { title: string; action?: React.ReactNode }) {
   return (
-    <header className="flex items-center gap-2 px-6 pb-3 pt-[calc(1rem+env(safe-area-inset-top))]">
-      <h1 className="font-display mr-auto text-[22px] font-semibold leading-7">{title}</h1>
+    <header className="flex items-center gap-2 px-5 pb-2 pt-[calc(0.875rem+env(safe-area-inset-top))]">
+      <h1 className="font-display mr-auto text-[24px] font-semibold leading-8 tracking-[-0.015em]">{title}</h1>
       {action}
       <LanguageToggle />
     </header>

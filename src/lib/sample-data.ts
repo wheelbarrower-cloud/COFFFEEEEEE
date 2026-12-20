@@ -16,7 +16,7 @@ export type Post = {
   comments: { author: string; text: string }[];
 };
 
-export const posts: Post[] = [
+const base: Post[] = [
   {
     id: "p1",
     author: "nico.brews",
@@ -58,7 +58,35 @@ export const posts: Post[] = [
     likes: 1032,
     comments: [],
   },
+  {
+    id: "p4",
+    author: "marta.espresso",
+    place: "Café Kafka, Warszawa",
+    drink: "Cappuccino",
+    kind: "photo",
+    title: { en: "Tulip, seven layers", pl: "Tulipan, siedem warstw" },
+    bg: "#4a2515",
+    ring: "#d8c6a8",
+    likes: 388,
+    comments: [{ author: "ola.brews", text: "Workshop when?" }],
+  },
+  {
+    id: "p5",
+    author: "tomek.aeropress",
+    place: "Kurasu Corner, Wrocław",
+    drink: "AeroPress",
+    kind: "video",
+    duration: "0:31",
+    title: { en: "Inverted AeroPress in 90 seconds", pl: "Odwrócony AeroPress w 90 sekund" },
+    bg: "#6a3a22",
+    ring: "#ecdcc0",
+    likes: 764,
+    comments: [],
+  },
 ];
+
+// The feed repeats these posts without end (see FeedPage) until real data exists.
+export const posts: Post[] = base;
 
 export type Cafe = {
   id: string;
@@ -71,6 +99,7 @@ export type Cafe = {
   discount: number | null;
   specialty: boolean;
   pos: { x: number; y: number }; // percent position on the placeholder map
+  latLng: { lat: number; lng: number };
   reviews: { author: string; rating: number; text: string }[];
 };
 
@@ -86,6 +115,7 @@ export const cafes: Cafe[] = [
     discount: 10,
     specialty: true,
     pos: { x: 28, y: 33 },
+    latLng: { lat: 50.0516, lng: 19.9449 },
     reviews: [
       { author: "ola.brews", rating: 5, text: "Best flat white in town. They rotate roasters every month." },
       { author: "kuba_v60", rating: 4, text: "Great filter menu. Busy on weekends." },
@@ -102,6 +132,7 @@ export const cafes: Cafe[] = [
     discount: null,
     specialty: false,
     pos: { x: 62, y: 18 },
+    latLng: { lat: 50.0614, lng: 19.9372 },
     reviews: [{ author: "marta.espresso", rating: 5, text: "Baristas pour latte art for every cup." }],
   },
   {
@@ -115,6 +146,7 @@ export const cafes: Cafe[] = [
     discount: 10,
     specialty: true,
     pos: { x: 18, y: 66 },
+    latLng: { lat: 50.0417, lng: 19.9573 },
     reviews: [{ author: "kuba_v60", rating: 4, text: "Tiny place, huge flavour. Try the Kenyan on AeroPress." }],
   },
 ];

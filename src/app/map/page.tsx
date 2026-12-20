@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Header } from "@/components/Header";
 import { useI18n } from "@/lib/i18n";
+import { GOOGLE_MAPS_KEY, GoogleMap } from "@/components/GoogleMap";
 import { cafes, type Cafe } from "@/lib/sample-data";
 
 type Filter = "open" | "discounts" | "specialty";
@@ -18,13 +19,14 @@ function Stars({ value }: { value: number }) {
 }
 
 const chip = (on: boolean) =>
-  `rounded-full px-3.5 py-1.5 text-[13px] font-medium leading-[18px] ${on ? "bg-accent text-on-accent" : "bg-surface-strong text-ink"}`;
+  `rounded-full px-3 py-1.5 text-[12.5px] font-medium leading-4 ${on ? "bg-accent text-on-accent" : "bg-surface-strong text-ink"}`;
 
 export default function MapPage() {
   const { t, locale } = useI18n();
   const [filters, setFilters] = useState<Filter[]>([]);
   const [selected, setSelected] = useState<string>(cafes[0].id);
   const [list, setList] = useState(false);
+  const [googleOk, setGoogleOk] = useState(Boolean(GOOGLE_MAPS_KEY));
   const [expanded, setExpanded] = useState<string | null>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [extra, setExtra] = useState<Record<string, Cafe["reviews"]>>({});
@@ -37,6 +39,7 @@ export default function MapPage() {
       (!filters.includes("specialty") || c.specialty),
   );
   const current = visible.find((c) => c.id === selected) ?? visible[0];
+  const labelFor = useCallback((c: Cafe) => (c.discount ? `−${c.discount}%` : c.rating.toLocaleString(locale)), [locale]);
   const meta = (c: Cafe) =>
     `${c.rating.toLocaleString(locale)} · ${c.reviewCount + (extra[c.id]?.length ?? 0)} ${t("reviews")} · ${c.distanceM} m · ${
       c.closesAt ? t("openUntil", { time: c.closesAt }) : t("closedNow")
@@ -52,7 +55,7 @@ export default function MapPage() {
           </button>
         }
       />
-      <div className="flex gap-2 overflow-x-auto px-6 pb-3">
+      <div className="flex gap-2 overflow-x-auto px-5 pb-3">
         {(
           [
             ["open", t("openNow")],
@@ -68,32 +71,45 @@ export default function MapPage() {
 
       {!list ? (
         <div className="relative flex-1 overflow-hidden bg-surface">
-          {/* placeholder streets */}
-          <div aria-hidden className="absolute inset-x-0 top-[22%] h-3 bg-bg" />
-          <div aria-hidden className="absolute inset-x-0 top-[56%] h-2.5 bg-bg" />
-          <div aria-hidden className="absolute inset-y-0 left-[40%] w-3 bg-bg" />
-          <div aria-hidden className="absolute bottom-0 right-[22%] top-[10%] w-2.5 bg-bg" />
+          {googleOk ? (
+            <GoogleMap
+              cafes={visible}
+              selectedId={current?.id}
+              onSelect={setSelected}
+              onError={() => setGoogleOk(false)}
+              labelFor={labelFor}
+            />
+          ) : (
+            <>
+            {/* placeholder streets */}
+            <div aria-hidden className="absolute inset-x-0 top-[22%] h-3 bg-bg" />
+            <div aria-hidden className="absolute inset-x-0 top-[56%] h-2.5 bg-bg" />
+            <div aria-hidden className="absolute inset-y-0 left-[40%] w-3 bg-bg" />
+            <div aria-hidden className="absolute bottom-0 right-[22%] top-[10%] w-2.5 bg-bg" />
 
-          {visible.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => setSelected(c.id)}
-              aria-label={`${c.name}, ${c.rating}`}
-              aria-pressed={current?.id === c.id}
-              className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full border px-2.5 py-0.5 text-[13px] font-medium leading-[18px] ${
-                current?.id === c.id ? "border-accent bg-accent text-on-accent" : "border-line bg-bg text-ink"
-              }`}
-              style={{ left: `${c.pos.x}%`, top: `${c.pos.y}%` }}
-            >
-              {c.discount && current?.id !== c.id ? `−${c.discount}%` : c.rating.toLocaleString(locale)}
-            </button>
-          ))}
+            {visible.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => setSelected(c.id)}
+                aria-label={`${c.name}, ${c.rating}`}
+                aria-pressed={current?.id === c.id}
+                className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full border px-2.5 py-0.5 text-[13px] font-medium leading-[18px] ${
+                  current?.id === c.id ? "border-accent bg-accent text-on-accent" : "border-line bg-bg text-ink"
+                }`}
+                style={{ left: `${c.pos.x}%`, top: `${c.pos.y}%` }}
+              >
+                {c.discount && current?.id !== c.id ? `−${c.discount}%` : c.rating.toLocaleString(locale)}
+              </button>
+            ))}
 
-          <p className="absolute left-6 top-3 rounded-full bg-bg/90 px-3 py-1 text-[11px] font-medium leading-[14px] text-ink-muted">{t("mapNote")}</p>
+            <p className="absolute left-6 top-3 rounded-full bg-bg/90 px-3 py-1 text-[11px] font-medium leading-[14px] text-ink-muted">{t("mapNote")}</p>
+
+            </>
+          )}
 
           {current && (
-            <div className="absolute inset-x-6 bottom-6 rounded-[20px] border border-line bg-bg p-4">
+            <div className="absolute inset-x-4 bottom-4 rounded-[18px] border border-line/80 bg-bg/95 p-4 shadow-[0_12px_30px_-12px_rgba(43,22,13,0.35)] backdrop-blur">
               <h2 className="font-display text-[18px] font-semibold leading-6">
                 {current.name} · {current.area}
               </h2>

@@ -6,6 +6,7 @@ import { useSaved } from "@/lib/saved";
 import type { Post } from "@/lib/sample-data";
 import { BookmarkIcon, ChatIcon, HeartIcon, ShareIcon } from "./Icons";
 import { LanguageToggle } from "./LanguageToggle";
+import { LatteArt } from "./LatteArt";
 
 function RailButton({
   label,
@@ -26,11 +27,11 @@ function RailButton({
       onClick={onClick}
       aria-pressed={pressed}
       aria-label={label}
-      className="flex flex-col items-center gap-1 text-[11px] font-medium leading-[14px] text-on-accent"
+      className="flex flex-col items-center gap-1 text-[11px] font-medium leading-[14px] tracking-wide text-on-accent"
     >
       <span
-        className={`grid h-10 w-10 place-items-center rounded-full border ${
-          pressed ? "border-on-accent bg-on-accent text-accent" : "border-on-accent/80"
+        className={`grid h-9 w-9 place-items-center rounded-full border backdrop-blur-sm ${
+          pressed ? "border-on-accent bg-on-accent text-accent" : "border-on-accent/60 bg-black/10"
         }`}
       >
         {children}
@@ -64,20 +65,23 @@ export function PostCard({ post }: { post: Post }) {
       onDoubleClick={() => setLiked(true)}
     >
       {/* Stand-in for the photo or video: a cup seen from above */}
-      <div
-        aria-hidden
-        className="absolute left-1/2 top-[34%] aspect-square w-[62%] -translate-x-1/2 -translate-y-1/2 rounded-full"
-        style={{ background: post.ring }}
+      <LatteArt
+        variant={Number(post.id.slice(1))}
+        ring={post.ring}
+        foam="#f6eedf"
+        className="absolute left-1/2 top-[36%] w-[72%] -translate-x-1/2 -translate-y-1/2 drop-shadow-[0_18px_30px_rgba(0,0,0,0.25)]"
       />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-black/30 to-transparent" />
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-black/45 to-transparent" />
 
       <div className="absolute inset-x-0 top-0 flex items-center justify-between px-6 pt-[calc(1rem+env(safe-area-inset-top))]">
-        <span className="rounded-full bg-bg px-3 py-1 text-[13px] font-medium leading-[18px] text-ink">
+        <span className="rounded-full bg-bg/90 px-2.5 py-1 text-[12px] font-medium leading-4 text-ink backdrop-blur">
           {post.kind === "video" ? `${t("video")} · ${post.duration}` : t("photo")}
         </span>
         <LanguageToggle onDark />
       </div>
 
-      <div className="absolute bottom-6 right-5 flex flex-col gap-4">
+      <div className="absolute bottom-5 right-4 flex flex-col gap-3.5">
         <RailButton label={t("like")} count={(post.likes + (liked ? 1 : 0)).toLocaleString(locale)} pressed={liked} onClick={() => setLiked((v) => !v)}>
           <HeartIcon filled={liked} />
         </RailButton>
@@ -92,10 +96,10 @@ export function PostCard({ post }: { post: Post }) {
         </RailButton>
       </div>
 
-      <div className="absolute bottom-6 left-6 right-24">
-        <p className="text-[13px] font-medium leading-[18px]">@{post.author}</p>
-        <h2 className="font-display mt-1 text-[18px] font-semibold leading-6">{post.title[locale]}</h2>
-        <p className="mt-1 text-[13px] leading-[18px] opacity-90">
+      <div className="absolute bottom-5 left-5 right-24">
+        <p className="text-[12px] font-medium leading-4 opacity-90">@{post.author}</p>
+        <h2 className="font-display mt-1 text-[20px] font-semibold leading-[26px] tracking-[-0.01em]">{post.title[locale]}</h2>
+        <p className="mt-1 text-[12px] leading-4 opacity-80">
           {post.place} · {post.drink}
         </p>
       </div>
@@ -105,7 +109,7 @@ export function PostCard({ post }: { post: Post }) {
           <div
             role="dialog"
             aria-label={t("comments")}
-            className="flex max-h-[70%] flex-col rounded-t-[20px] bg-bg text-ink"
+            className="flex max-h-[70%] flex-col rounded-t-[24px] bg-bg text-ink shadow-[0_-12px_40px_rgba(0,0,0,0.25)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-6 pb-2 pt-4">
