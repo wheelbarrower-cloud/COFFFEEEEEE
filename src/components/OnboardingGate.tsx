@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { useAuth } from "@/lib/auth";
 
 // pages a new person can open before finishing onboarding
-const OPEN = ["/welcome", "/login", "/settings", "/privacy", "/terms"];
+const OPEN = ["/welcome", "/login", "/settings", "/privacy", "/terms", "/credits"];
 
 /** Sends people who haven't picked their interests yet to /welcome. */
 export function OnboardingGate() {

@@ -1,5 +1,5 @@
-// Minimal service worker: caches the app shell so the PWA opens offline.
-const CACHE = "crema-v3";
+// Service worker: caches the app shell so the PWA opens offline, and shows push notifications.
+const CACHE = "cupshot-v5";
 const SHELL = [
   "/",
   "/map",
@@ -14,6 +14,7 @@ const SHELL = [
   "/manifest.webmanifest",
   "/icon-192.png",
   "/icon-512.png",
+  "/badge-96.png",
 ];
 
 self.addEventListener("install", (event) => {
@@ -61,4 +62,39 @@ self.addEventListener("fetch", (event) => {
       ),
     );
   }
+});
+
+// Push notifications. The "push" Edge Function sends { title, body, url, tag, lang }.
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { body: event.data ? event.data.text() : "" };
+  }
+  event.waitUntil(
+    self.registration.showNotification(data.title || "Cupshot", {
+      body: data.body || "",
+      icon: "/icon-192.png",
+      badge: "/badge-96.png",
+      lang: data.lang,
+      tag: data.tag,
+      data: { url: data.url || "/notifications" },
+    }),
+  );
+});
+
+// Tapping a notification opens its page, in the app window if one is open.
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || "/", self.location.origin);
+  if (target.origin !== self.location.origin) return;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window" }).then(async (windows) => {
+      const open = windows[0];
+      if (!open) return self.clients.openWindow(target.href);
+      await open.focus();
+      return open.navigate(target.href).catch(() => self.clients.openWindow(target.href));
+    }),
+  );
 });

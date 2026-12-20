@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { Cafe } from "@/lib/sample-data";
+import type { Cafe } from "@/lib/types";
 
 declare global {
   interface Window {
@@ -32,26 +32,26 @@ function loadGoogleMaps(): Promise<void> {
   return loading;
 }
 
-// Map colours follow the Crema Club palette
+// Map colours follow the Cupshot palette
 const STYLE: google.maps.MapTypeStyle[] = [
-  { elementType: "geometry", stylers: [{ color: "#ede1cb" }] },
-  { elementType: "labels.text.fill", stylers: [{ color: "#6e5646" }] },
-  { elementType: "labels.text.stroke", stylers: [{ color: "#f6eedf" }] },
+  { elementType: "geometry", stylers: [{ color: "#f2ebe1" }] },
+  { elementType: "labels.text.fill", stylers: [{ color: "#786556" }] },
+  { elementType: "labels.text.stroke", stylers: [{ color: "#faf6f0" }] },
   { elementType: "labels.icon", stylers: [{ visibility: "off" }] },
-  { featureType: "road", elementType: "geometry", stylers: [{ color: "#f6eedf" }] },
-  { featureType: "road", elementType: "geometry.stroke", stylers: [{ color: "#d8c6a8" }] },
+  { featureType: "road", elementType: "geometry", stylers: [{ color: "#ffffff" }] },
+  { featureType: "road", elementType: "geometry.stroke", stylers: [{ color: "#e6dccf" }] },
   { featureType: "poi", stylers: [{ visibility: "off" }] },
-  { featureType: "poi.park", elementType: "geometry", stylers: [{ visibility: "on" }, { color: "#e2d1b3" }] },
+  { featureType: "poi.park", elementType: "geometry", stylers: [{ visibility: "on" }, { color: "#cfdcb4" }] },
   { featureType: "transit", stylers: [{ visibility: "off" }] },
-  { featureType: "water", elementType: "geometry", stylers: [{ color: "#d8c6a8" }] },
+  { featureType: "water", elementType: "geometry", stylers: [{ color: "#bcd8e3" }] },
 ];
 
 function pin(label: string, active: boolean) {
   const w = Math.max(44, 14 + label.length * 8);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="28" viewBox="0 0 ${w} 28"><rect x=".5" y=".5" width="${w - 1}" height="27" rx="13.5" fill="${
-    active ? "#5a2e1a" : "#f6eedf"
-  }" stroke="${active ? "#5a2e1a" : "#d8c6a8"}"/><text x="${w / 2}" y="18" text-anchor="middle" font-family="DM Sans, Arial, sans-serif" font-size="13" font-weight="500" fill="${
-    active ? "#f6eedf" : "#2b160d"
+    active ? "#24150d" : "#ffffff"
+  }" stroke="${active ? "#24150d" : "#e6dccf"}"/><text x="${w / 2}" y="18" text-anchor="middle" font-family="DM Sans, Arial, sans-serif" font-size="13" font-weight="700" fill="${
+    active ? "#faf6f0" : "#1b120c"
   }">${label}</text></svg>`;
   return {
     url: `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`,

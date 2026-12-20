@@ -25,7 +25,7 @@ const privacy: Record<Locale, LegalDoc> = {
   en: {
     title: "Privacy policy",
     intro:
-      "This policy explains what personal data Crema Club collects, why, who we share it with and what your rights are. Crema Club is a coffee community app: you post coffee photos and videos, rate beans, find cafés and join weekly challenges.",
+      "This policy explains what personal data Cupshot collects, why, who we share it with and what your rights are. Cupshot is a coffee community app: you post coffee photos and videos, rate beans, find cafés and join weekly challenges.",
     sections: [
       {
         id: "controller",
@@ -44,6 +44,8 @@ const privacy: Record<Locale, LegalDoc> = {
             "What you post: photos, videos, captions, coffee and brew details, bean ratings, places, café reviews, comments and challenge entries.",
             "Activity: likes, saves, follows, blocks, reports and notifications.",
             "Café accounts: the café's name, address, map position, opening hours, description and discount. If you tap the location button, your browser shares your device's position once to fill in the café's map position.",
+            "Café verification: the tax ID (NIP) and any website, phone number or note you send, plus the moderator's decision. We use them only to check the business in public registers (the VAT White List and REGON). They aren't shown publicly; only the verified badge is.",
+            "Phone notifications, if you turn them on: the address your browser's push service gives your device, the kinds of notifications you want, your reminder hour, and your device's time zone and language, so messages arrive in your language and at your hour.",
             "Technical data: your IP address, browser type and request logs, which our hosting providers keep for a short time to run and protect the service.",
           ],
           "The camera, the spirit level and the photo filters run on your device. We only receive the photo or video you choose to post. We don't use your location for anything else, and we don't use advertising or analytics trackers.",
@@ -62,23 +64,25 @@ const privacy: Record<Locale, LegalDoc> = {
         body: [
           [
             "To run your account and show your content in the app. This is needed to provide the service you signed up for (GDPR art. 6(1)(b)).",
-            "To keep Crema Club safe with spam limits, blocking, reports and moderation. This is our legitimate interest in a safe community (art. 6(1)(f)).",
+            "To keep Cupshot safe with spam limits, blocking, reports, automatic photo checks and moderation. This is our legitimate interest in a safe community (art. 6(1)(f)).",
             "To answer legal requests and meet our duties under EU law, such as the Digital Services Act (art. 6(1)(c)).",
             "To send emails you need, such as confirming your address or resetting your password (art. 6(1)(b)).",
+            "To send the phone notifications you turned on, including café discounts only if you chose them (your consent, art. 6(1)(a)). You can turn any of them off in Settings at any time.",
           ],
-          "We don't sell your data and we don't use it for advertising. Content is hidden automatically when three different people report it, until a moderator reviews it. No other decisions about you are made automatically.",
+          "We don't sell your data and we don't use it for advertising. Two things happen automatically, and a moderator reviews both. Content is hidden when three different people report it. And when you post, a computer check of the picture (Google Cloud Vision) hides the post if it likely shows nudity or violence, or passes it to the moderators if it may be racy or doesn't seem to be about coffee. No other decisions about you are made automatically.",
         ],
       },
       {
         id: "recipients",
         h: "Who we share it with",
         body: [
-          "These providers run parts of Crema Club for us and may use the data only on our instructions:",
+          "These providers run parts of Cupshot for us and may use the data only on our instructions:",
           [
             "Supabase: database, sign-in and photo storage. Our project runs in the EU, in {supabaseRegion}.",
             "Vercel: hosts the website and may process your IP address while serving pages.",
-            "Google: the Map tab loads Google Maps, so Google receives your IP address and how you use the map. If you choose Continue with Google, Google confirms your identity to us.",
+            "Google: the Map tab loads Google Maps, so Google receives your IP address and how you use the map. If you choose Continue with Google, Google confirms your identity to us. Google Cloud Vision checks the picture of each new post (a small copy of the photo, or a video's first frame); Google processes it in memory and doesn't keep it or use it to train its models.",
             "{emailProvider}: sends account emails, such as the sign-up confirmation.",
+            "Your browser's push service, if you turn on notifications: Google for Chrome and Android, Apple for Safari, iPhone and iPad, Mozilla for Firefox, Microsoft for Edge. It delivers notifications to your device. They're encrypted, so it can't read them; it sees only when one is sent and to which device.",
           ],
           "Vercel and Google are US companies. Transfers to them are covered by the EU–US Data Privacy Framework or the European Commission's standard contractual clauses. We may also share data with authorities when the law requires it.",
         ],
@@ -108,13 +112,13 @@ const privacy: Record<Locale, LegalDoc> = {
       {
         id: "age",
         h: "Age",
-        body: ["Crema Club is for people aged 16 and over. If you believe a younger child has an account, tell us at {email} and we'll delete it."],
+        body: ["Cupshot is for people aged 16 and over. If you believe a younger child has an account, tell us at {email} and we'll delete it."],
       },
       {
         id: "device",
         h: "Data stored on your device",
         body: [
-          "The app keeps your sign-in session, your language and, if you use it without an account, your saved posts in your browser's local storage. The app needs these to work, so we don't ask for consent. We don't use advertising or tracking cookies.",
+          "The app keeps your sign-in session, your language, whether notifications are on for this device and, if you use it without an account, your saved posts in your browser's local storage. The app needs these to work, so we don't ask for consent. We don't use advertising or tracking cookies.",
         ],
       },
       {
@@ -127,7 +131,7 @@ const privacy: Record<Locale, LegalDoc> = {
   pl: {
     title: "Polityka prywatności",
     intro:
-      "Ta polityka wyjaśnia, jakie dane osobowe zbiera Crema Club, w jakim celu, komu je przekazujemy i jakie masz prawa. Crema Club to aplikacja dla miłośników kawy: publikujesz zdjęcia i filmy kawy, oceniasz ziarno, znajdujesz kawiarnie i bierzesz udział w wyzwaniach tygodnia.",
+      "Ta polityka wyjaśnia, jakie dane osobowe zbiera Cupshot, w jakim celu, komu je przekazujemy i jakie masz prawa. Cupshot to aplikacja dla miłośników kawy: publikujesz zdjęcia i filmy kawy, oceniasz ziarno, znajdujesz kawiarnie i bierzesz udział w wyzwaniach tygodnia.",
     sections: [
       {
         id: "controller",
@@ -146,6 +150,8 @@ const privacy: Record<Locale, LegalDoc> = {
             "Twoje publikacje: zdjęcia, filmy, opisy, dane o kawie i parzeniu, oceny ziarna, miejsca, recenzje kawiarni, komentarze i zgłoszenia do wyzwań.",
             "Aktywność: polubienia, zapisy, obserwowania, blokady, zgłoszenia i powiadomienia.",
             "Konta kawiarni: nazwa, adres, położenie na mapie, godziny otwarcia, opis i zniżka. Jeśli dotkniesz przycisku lokalizacji, przeglądarka jednorazowo przekaże położenie urządzenia, aby uzupełnić położenie kawiarni na mapie.",
+            "Weryfikacja kawiarni: NIP oraz podane strona, telefon lub uwagi, a także decyzja moderatora. Używamy ich tylko do sprawdzenia firmy w publicznych rejestrach (Biała lista VAT i REGON). Nie są publiczne; widoczna jest tylko odznaka weryfikacji.",
+            "Powiadomienia na telefon, jeśli je włączysz: adres, który usługa push Twojej przeglądarki nadaje urządzeniu, wybrane rodzaje powiadomień, godzina przypomnienia oraz strefa czasowa i język urządzenia, aby wiadomości przychodziły w Twoim języku i o Twojej godzinie.",
             "Dane techniczne: adres IP, typ przeglądarki i logi zapytań, które nasi dostawcy hostingu przechowują przez krótki czas, aby utrzymać i chronić serwis.",
           ],
           "Aparat, poziomica i filtry działają na Twoim urządzeniu. Otrzymujemy tylko zdjęcie lub film, który zdecydujesz się opublikować. Nie używamy Twojej lokalizacji w innych celach i nie stosujemy narzędzi reklamowych ani analitycznych.",
@@ -164,23 +170,25 @@ const privacy: Record<Locale, LegalDoc> = {
         body: [
           [
             "Prowadzenie konta i wyświetlanie Twoich treści w aplikacji. To niezbędne do świadczenia usługi, z której korzystasz (art. 6 ust. 1 lit. b RODO).",
-            "Bezpieczeństwo Crema Club: limity antyspamowe, blokowanie, zgłoszenia i moderacja. To nasz prawnie uzasadniony interes w bezpiecznej społeczności (art. 6 ust. 1 lit. f RODO).",
+            "Bezpieczeństwo aplikacji Cupshot: limity antyspamowe, blokowanie, zgłoszenia, automatyczna kontrola zdjęć i moderacja. To nasz prawnie uzasadniony interes w bezpiecznej społeczności (art. 6 ust. 1 lit. f RODO).",
             "Odpowiadanie na żądania organów i wypełnianie obowiązków wynikających z prawa UE, np. aktu o usługach cyfrowych (art. 6 ust. 1 lit. c RODO).",
             "Wysyłanie niezbędnych e-maili, np. potwierdzenia adresu lub resetu hasła (art. 6 ust. 1 lit. b RODO).",
+            "Wysyłanie powiadomień na telefon, które włączysz, w tym zniżek kawiarni tylko wtedy, gdy je wybierzesz (Twoja zgoda, art. 6 ust. 1 lit. a RODO). Każde z nich wyłączysz w dowolnej chwili w Ustawieniach.",
           ],
-          "Nie sprzedajemy Twoich danych i nie używamy ich do reklam. Treść zgłoszona przez trzy różne osoby jest automatycznie ukrywana do czasu sprawdzenia przez moderatora. Żadne inne decyzje dotyczące Ciebie nie są podejmowane automatycznie.",
+          "Nie sprzedajemy Twoich danych i nie używamy ich do reklam. Dwie rzeczy dzieją się automatycznie i obie sprawdza moderator. Treść zgłoszona przez trzy różne osoby zostaje ukryta. A gdy publikujesz post, komputer sprawdza jego zdjęcie (Google Cloud Vision): jeśli zdjęcie prawdopodobnie pokazuje nagość lub przemoc, post zostaje ukryty; jeśli może być wyzywające lub nie wygląda na związane z kawą, post trafia do moderatorów. Żadne inne decyzje dotyczące Ciebie nie są podejmowane automatycznie.",
         ],
       },
       {
         id: "recipients",
         h: "Komu przekazujemy dane",
         body: [
-          "Ci dostawcy obsługują części Crema Club w naszym imieniu i mogą przetwarzać dane wyłącznie na nasze polecenie:",
+          "Ci dostawcy obsługują części aplikacji Cupshot w naszym imieniu i mogą przetwarzać dane wyłącznie na nasze polecenie:",
           [
             "Supabase: baza danych, logowanie i przechowywanie zdjęć. Nasz projekt działa w UE, w lokalizacji {supabaseRegion}.",
             "Vercel: hosting strony. Może przetwarzać Twój adres IP podczas wyświetlania stron.",
-            "Google: zakładka Mapa wczytuje Mapy Google, więc Google otrzymuje Twój adres IP i informacje o korzystaniu z mapy. Jeśli wybierzesz Kontynuuj z Google, Google potwierdza nam Twoją tożsamość.",
+            "Google: zakładka Mapa wczytuje Mapy Google, więc Google otrzymuje Twój adres IP i informacje o korzystaniu z mapy. Jeśli wybierzesz Kontynuuj z Google, Google potwierdza nam Twoją tożsamość. Google Cloud Vision sprawdza zdjęcie każdego nowego posta (małą kopię zdjęcia albo pierwszą klatkę filmu); Google przetwarza je w pamięci, nie przechowuje go i nie używa do trenowania swoich modeli.",
             "{emailProvider}: wysyła e-maile dotyczące konta, np. potwierdzenie rejestracji.",
+            "Usługa push Twojej przeglądarki, jeśli włączysz powiadomienia: Google dla Chrome i Androida, Apple dla Safari, iPhone'a i iPada, Mozilla dla Firefoksa, Microsoft dla Edge. Dostarcza powiadomienia na Twoje urządzenie. Są zaszyfrowane, więc nie może ich odczytać; widzi tylko, kiedy i do którego urządzenia zostały wysłane.",
           ],
           "Vercel i Google to firmy z USA. Przekazywanie im danych odbywa się na podstawie programu EU–US Data Privacy Framework lub standardowych klauzul umownych Komisji Europejskiej. Możemy też udostępnić dane organom, gdy wymaga tego prawo.",
         ],
@@ -189,7 +197,7 @@ const privacy: Record<Locale, LegalDoc> = {
         id: "retention",
         h: "Jak długo przechowujemy dane",
         body: [
-          "Przechowujemy dane, dopóki masz konto. Gdy usuniesz konto w Ustawieniach, od razu usuwamy Twój profil, posty, zdjęcia, komentarze, recenzje, polubienia, obserwowania i kawiarnię. Kopie w kopiach zapasowych dostawcy bazy danych są nadpisywane w ciągu {backupDays} dni. Logi serwera przechowujemy do {logDays} dni.",
+          "Przechowujemy dane, dopóki masz konto. Gdy usuniesz konto w Ustawieniach, od razu usuwamy Twój profil, posty, zdjęcia, komentarze, recenzje, polubienia, obserwowania i kawiarnię. Dane w kopiach zapasowych dostawcy bazy danych są nadpisywane w ciągu {backupDays} dni. Logi serwera przechowujemy do {logDays} dni.",
         ],
       },
       {
@@ -210,13 +218,13 @@ const privacy: Record<Locale, LegalDoc> = {
       {
         id: "age",
         h: "Wiek",
-        body: ["Crema Club jest dla osób, które ukończyły 16 lat. Jeśli uważasz, że konto ma młodsze dziecko, napisz na {email}, a usuniemy je."],
+        body: ["Cupshot jest dla osób, które ukończyły 16 lat. Jeśli uważasz, że konto ma młodsze dziecko, napisz na {email}, a usuniemy je."],
       },
       {
         id: "device",
         h: "Dane zapisywane na Twoim urządzeniu",
         body: [
-          "Aplikacja zapisuje w pamięci przeglądarki (local storage) sesję logowania, wybrany język oraz, jeśli korzystasz bez konta, zapisane posty. Są niezbędne do działania aplikacji, dlatego nie prosimy o zgodę. Nie używamy reklamowych ani śledzących plików cookie.",
+          "Aplikacja zapisuje w pamięci przeglądarki (local storage) sesję logowania, wybrany język, informację, czy powiadomienia są włączone na tym urządzeniu, oraz, jeśli korzystasz bez konta, zapisane posty. Są niezbędne do działania aplikacji, dlatego nie prosimy o zgodę. Nie używamy reklamowych ani śledzących plików cookie.",
         ],
       },
       {
@@ -231,13 +239,13 @@ const privacy: Record<Locale, LegalDoc> = {
 const terms: Record<Locale, LegalDoc> = {
   en: {
     title: "Terms of use",
-    intro: "These terms are the agreement between you and {controller} for using Crema Club. By creating an account, you accept them.",
+    intro: "These terms are the agreement between you and {controller} for using Cupshot. By creating an account, you accept them.",
     sections: [
       {
         id: "service",
         h: "The service",
         body: [
-          "Crema Club is a free app for coffee lovers. You can post coffee photos and videos, add coffee and brew details, rate beans, comment, follow people, find cafés on a map, use café discounts and join weekly challenges. You can browse without an account; posting and interacting need one.",
+          "Cupshot is a free app for coffee lovers. You can post coffee photos and videos, add coffee and brew details, rate beans, comment, follow people, find cafés on a map, use café discounts and join weekly challenges. You can browse without an account; posting and interacting need one.",
           "You need a current browser (Chrome, Safari, Firefox or Edge) with JavaScript turned on, an internet connection and an email address. The camera needs your permission to use your device's camera.",
         ],
       },
@@ -257,7 +265,7 @@ const terms: Record<Locale, LegalDoc> = {
         id: "content",
         h: "What you post",
         body: [
-          "You keep the rights to your photos, videos and texts. You give us a free, non-exclusive licence to store, resize and show them in Crema Club while they're on the service. The licence ends when you delete the content or your account.",
+          "You keep the rights to your photos, videos and texts. You give us a free, non-exclusive licence to store, resize and show them in Cupshot while they're on the service. The licence ends when you delete the content or your account.",
           "Only post content you made or have the right to share. Ask people before posting photos in which they can be recognised.",
         ],
       },
@@ -282,6 +290,7 @@ const terms: Record<Locale, LegalDoc> = {
         h: "Reports, moderation and appeals",
         body: [
           "Anyone signed in can report a post, comment, review or profile with the Report option. When three different people report the same content, it's hidden automatically until a moderator reviews it. Moderators are people on our team, and they decide whether to hide the content or keep it up.",
+          "We also check the picture of every new post automatically. If it likely shows nudity or violence, the post is hidden at once until a moderator looks at it. If it may be racy or doesn't seem to be about coffee, it stays up while a moderator looks at it. When the automatic check hides your post, your notification says so.",
           "When we hide something you posted, we tell you why in your notifications. When we decide on something you reported, we tell you what we decided.",
           "If you think we got it wrong, write to {email} within 6 months with a link to the content and why you disagree. A person will review it and answer, usually within 14 days. If you keep breaking the rules, we may suspend or close your account. When content suggests a threat to someone's life or safety, we inform the authorities.",
         ],
@@ -297,7 +306,10 @@ const terms: Record<Locale, LegalDoc> = {
       {
         id: "cafes",
         h: "Cafés, discounts and reviews",
-        body: ["Cafés set their own discounts and are responsible for honouring them. Reviews must describe your own visit. Cafés must not pay for reviews or review themselves."],
+        body: [
+          "Cafés set their own discounts and are responsible for honouring them. Reviews must describe your own visit. Cafés must not pay for reviews or review themselves.",
+          "A café shows its discount after we verify it: the owner sends the café's tax ID (NIP) and a moderator checks it in public registers. Verified cafés get a badge. Renaming a café removes the badge until it's checked again, and we can remove the badge if a café breaks these terms.",
+        ],
       },
       {
         id: "challenge",
@@ -307,13 +319,13 @@ const terms: Record<Locale, LegalDoc> = {
       {
         id: "complaints",
         h: "Complaints about the service",
-        body: ["If something in Crema Club doesn't work as it should, write to {email} with a description of the problem and your username. We reply within 14 days."],
+        body: ["If something in Cupshot doesn't work as it should, write to {email} with a description of the problem and your username. We reply within 14 days."],
       },
       {
         id: "liability",
         h: "Availability and liability",
         body: [
-          "We work to keep Crema Club running, but it's a free service that may sometimes be unavailable or change. We're not responsible for content posted by other people or for cafés' offers. Nothing in these terms limits your rights as a consumer.",
+          "We work to keep Cupshot running, but it's a free service that may sometimes be unavailable or change. We're not responsible for content posted by other people or for cafés' offers. Nothing in these terms limits your rights as a consumer.",
         ],
       },
       {
@@ -341,13 +353,13 @@ const terms: Record<Locale, LegalDoc> = {
   },
   pl: {
     title: "Regulamin",
-    intro: "Ten regulamin to umowa między Tobą a {controller} dotycząca korzystania z Crema Club. Zakładając konto, akceptujesz go.",
+    intro: "Ten regulamin to umowa między Tobą a {controller} dotycząca korzystania z aplikacji Cupshot. Zakładając konto, akceptujesz go.",
     sections: [
       {
         id: "service",
         h: "Usługa",
         body: [
-          "Crema Club to bezpłatna aplikacja dla miłośników kawy. Możesz publikować zdjęcia i filmy kawy, dodawać dane o kawie i parzeniu, oceniać ziarno, komentować, obserwować innych, znajdować kawiarnie na mapie, korzystać ze zniżek kawiarni i brać udział w wyzwaniach tygodnia. Przeglądać możesz bez konta; publikowanie i interakcje wymagają konta.",
+          "Cupshot to bezpłatna aplikacja dla miłośników kawy. Możesz publikować zdjęcia i filmy kawy, dodawać dane o kawie i parzeniu, oceniać ziarno, komentować, obserwować innych, znajdować kawiarnie na mapie, korzystać ze zniżek kawiarni i brać udział w wyzwaniach tygodnia. Przeglądać możesz bez konta; publikowanie i interakcje wymagają konta.",
           "Potrzebujesz aktualnej przeglądarki (Chrome, Safari, Firefox lub Edge) z włączonym JavaScriptem, połączenia z internetem i adresu e-mail. Aparat wymaga Twojej zgody na dostęp do kamery urządzenia.",
         ],
       },
@@ -367,7 +379,7 @@ const terms: Record<Locale, LegalDoc> = {
         id: "content",
         h: "Twoje treści",
         body: [
-          "Zachowujesz prawa do swoich zdjęć, filmów i tekstów. Udzielasz nam bezpłatnej, niewyłącznej licencji na ich przechowywanie, zmianę rozmiaru i wyświetlanie w Crema Club, dopóki są w serwisie. Licencja wygasa, gdy usuniesz treść lub konto.",
+          "Zachowujesz prawa do swoich zdjęć, filmów i tekstów. Udzielasz nam bezpłatnej, niewyłącznej licencji na ich przechowywanie, zmianę rozmiaru i wyświetlanie w aplikacji Cupshot, dopóki są w serwisie. Licencja wygasa, gdy usuniesz treść lub konto.",
           "Publikuj tylko własne treści albo takie, które masz prawo udostępniać. Zanim opublikujesz zdjęcie, na którym widać rozpoznawalne osoby, zapytaj je o zgodę.",
         ],
       },
@@ -392,6 +404,7 @@ const terms: Record<Locale, LegalDoc> = {
         h: "Zgłoszenia, moderacja i odwołania",
         body: [
           "Każda zalogowana osoba może zgłosić post, komentarz, recenzję lub profil opcją Zgłoś. Gdy tę samą treść zgłoszą trzy różne osoby, zostaje automatycznie ukryta do czasu sprawdzenia przez moderatora. Moderatorzy to osoby z naszego zespołu. Decydują, czy treść ukryć, czy ją pozostawić.",
+          "Zdjęcie każdego nowego posta sprawdzamy też automatycznie. Jeśli prawdopodobnie pokazuje nagość lub przemoc, post zostaje od razu ukryty do czasu sprawdzenia przez moderatora. Jeśli może być wyzywające lub nie wygląda na związane z kawą, post pozostaje widoczny, a sprawdza go moderator. Gdy automatyczna kontrola ukryje Twój post, powiadomienie Ci o tym powie.",
           "Gdy ukryjemy Twoją treść, w powiadomieniach wyjaśnimy dlaczego. Gdy rozpatrzymy Twoje zgłoszenie, poinformujemy Cię o decyzji.",
           "Jeśli uważasz, że się pomyliliśmy, napisz na {email} w ciągu 6 miesięcy. Podaj link do treści i powód. Sprawę sprawdzi człowiek, a odpowiedź otrzymasz zwykle w ciągu 14 dni. Za powtarzające się naruszenia możemy zawiesić lub zamknąć konto. Jeśli treść wskazuje na zagrożenie czyjegoś życia lub bezpieczeństwa, informujemy odpowiednie organy.",
         ],
@@ -407,7 +420,10 @@ const terms: Record<Locale, LegalDoc> = {
       {
         id: "cafes",
         h: "Kawiarnie, zniżki i recenzje",
-        body: ["Kawiarnie same ustalają zniżki i odpowiadają za ich honorowanie. Recenzja musi opisywać Twoją własną wizytę. Kawiarnie nie mogą płacić za recenzje ani recenzować samych siebie."],
+        body: [
+          "Kawiarnie same ustalają zniżki i odpowiadają za ich honorowanie. Recenzja musi opisywać Twoją własną wizytę. Kawiarnie nie mogą płacić za recenzje ani recenzować samych siebie.",
+          "Kawiarnia pokazuje zniżkę po weryfikacji: właściciel podaje NIP, a moderator sprawdza go w publicznych rejestrach. Zweryfikowane kawiarnie dostają odznakę. Zmiana nazwy kawiarni zdejmuje odznakę do czasu ponownego sprawdzenia, a jeśli kawiarnia łamie regulamin, możemy odznakę odebrać.",
+        ],
       },
       {
         id: "challenge",
@@ -417,13 +433,13 @@ const terms: Record<Locale, LegalDoc> = {
       {
         id: "complaints",
         h: "Reklamacje",
-        body: ["Jeśli coś w Crema Club nie działa tak, jak powinno, napisz na {email}, opisz problem i podaj nazwę użytkownika. Odpowiemy w ciągu 14 dni."],
+        body: ["Jeśli coś w aplikacji Cupshot nie działa tak, jak powinno, napisz na {email}, opisz problem i podaj nazwę użytkownika. Odpowiemy w ciągu 14 dni."],
       },
       {
         id: "liability",
         h: "Dostępność i odpowiedzialność",
         body: [
-          "Dbamy o działanie Crema Club, ale to bezpłatna usługa, która czasem może być niedostępna lub się zmieniać. Nie odpowiadamy za treści publikowane przez inne osoby ani za oferty kawiarni. Nic w tym regulaminie nie ogranicza praw, które przysługują Ci jako konsumentowi.",
+          "Dbamy o działanie aplikacji Cupshot, ale to bezpłatna usługa, która czasem może być niedostępna lub się zmieniać. Nie odpowiadamy za treści publikowane przez inne osoby ani za oferty kawiarni. Nic w tym regulaminie nie ogranicza praw, które przysługują Ci jako konsumentowi.",
         ],
       },
       {

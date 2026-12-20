@@ -1,9 +1,10 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { mediaSrc } from "./demo/db";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-/** True when Supabase keys are set. Without them the app runs on sample data. */
+/** True when Supabase keys are set. Without them the app runs the in-browser demo (see api.ts). */
 export const backendOn = Boolean(url && key);
 
 let client: SupabaseClient | null = null;
@@ -18,7 +19,9 @@ export function sb(): SupabaseClient {
   return client;
 }
 
+/** Address of an uploaded photo or video (in demo mode, one kept in this browser). */
 export function mediaUrl(path: string | null | undefined): string | undefined {
-  if (!path || !backendOn) return undefined;
+  if (!path) return undefined;
+  if (!backendOn) return mediaSrc(path);
   return sb().storage.from("media").getPublicUrl(path).data.publicUrl;
 }

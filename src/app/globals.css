@@ -1,22 +1,123 @@
 @import "tailwindcss";
 
-/* Tokens copied from the Crema Club Figma file ("Crema / Kolory") */
+/* dark: follows the phone, unless Settings picked a theme (html[data-theme]) */
+/* a page that wants the whole width on a computer (the map) marks its root with data-wide */
+@custom-variant wide (&:has([data-wide]));
+
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+  &:where([data-theme="dark"] *) {
+    @slot;
+  }
+}
+
+/*
+ * Cupshot design tokens. The palette starts from the Crema Club Figma file ("Crema / Kolory"):
+ * milk-foam surfaces, espresso ink and the amber of crema. Dark mode follows the phone unless
+ * Settings picks one (html[data-theme]).
+ */
 @theme {
-  --color-bg: #f6eedf;
-  --color-surface: #ede1cb;
-  --color-surface-strong: #e2d1b3;
-  --color-line: #d8c6a8;
-  --color-ink: #2b160d;
-  --color-ink-muted: #6e5646;
-  --color-accent: #5a2e1a;
-  --color-on-accent: #f6eedf;
+  --color-bg: #faf6f0;
+  --color-card: #ffffff;
+  --color-surface: #f2ebe1;
+  --color-surface-strong: #e7dccd;
+  --color-line: #e6dccf;
+  --color-ink: #1b120c;
+  --color-ink-muted: #786556;
+  --color-accent: #24150d;
+  --color-on-accent: #faf6f0;
+  --color-crema: #a65f1e;
+  --color-crema-soft: #f5e6d3;
+  --color-like: #f0284a;
+  --color-danger: #b42318;
+  --color-success: #2f7d4f;
+  /* the feed, post and camera are always dark, like a darkroom */
+  --color-night: #0d0806;
+
   --font-sans: var(--font-dm), system-ui, sans-serif;
   --font-display: var(--font-fraunces), Georgia, serif;
+
+  --radius-chip: 10px;
+  --radius-field: 14px;
+  --radius-card: 20px;
+  --radius-sheet: 28px;
+
+  --shadow-card: 0 1px 2px rgb(27 18 12 / 0.05), 0 10px 30px -14px rgb(27 18 12 / 0.22);
+  --shadow-float: 0 2px 6px rgb(27 18 12 / 0.08), 0 22px 48px -18px rgb(27 18 12 / 0.38);
+
+  --ease-ios: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  /* a spring with one small overshoot */
+  --ease-spring: linear(0, 0.006, 0.025 2.8%, 0.101 6.1%, 0.539 18.9%, 0.721 25.3%, 0.849 31.5%, 0.937 38.1%, 0.968 41.8%, 0.991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.2%, 1);
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --glass: rgb(255 255 255 / 0.72);
+    --glass-line: rgb(27 18 12 / 0.08);
+    --ring-story: conic-gradient(from 210deg, #f2c27b, #c66a2b, #7a3a1a, #e9a35a, #f2c27b);
+  }
+}
+
+/* the dark palette: roasted beans, foam and crema */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --color-bg: #0e0907;
+    --color-card: #1a120d;
+    --color-surface: #211710;
+    --color-surface-strong: #2e2119;
+    --color-line: #33261d;
+    --color-ink: #f6eee5;
+    --color-ink-muted: #a8978a;
+    --color-accent: #f3e7d8;
+    --color-on-accent: #1b120c;
+    --color-crema: #e2a25d;
+    --color-crema-soft: #3a2616;
+    --color-like: #ff4d6a;
+    --color-danger: #ff8a80;
+    --color-success: #6fcf97;
+    --glass: rgb(26 18 13 / 0.72);
+    --glass-line: rgb(246 238 229 / 0.09);
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 30px -14px rgb(0 0 0 / 0.7);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #0e0907;
+  --color-card: #1a120d;
+  --color-surface: #211710;
+  --color-surface-strong: #2e2119;
+  --color-line: #33261d;
+  --color-ink: #f6eee5;
+  --color-ink-muted: #a8978a;
+  --color-accent: #f3e7d8;
+  --color-on-accent: #1b120c;
+  --color-crema: #e2a25d;
+  --color-crema-soft: #3a2616;
+  --color-like: #ff4d6a;
+  --color-danger: #ff8a80;
+  --color-success: #6fcf97;
+  --glass: rgb(26 18 13 / 0.72);
+  --glass-line: rgb(246 238 229 / 0.09);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 30px -14px rgb(0 0 0 / 0.7);
 }
 
 html,
 body {
   height: 100%;
+  /* the page itself never bounces or pulls to refresh; lists inside it still scroll */
+  overscroll-behavior: none;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
@@ -27,25 +128,125 @@ body {
   line-height: 22px;
   overflow: hidden;
   -webkit-tap-highlight-color: transparent;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
+/* on a computer the app sits in a phone-sized frame on a soft backdrop */
 @media (min-width: 768px) {
   body {
     display: grid;
     place-items: center;
-    background: var(--color-surface-strong);
+    background:
+      radial-gradient(60rem 40rem at 20% 10%, color-mix(in oklab, var(--color-crema) 16%, transparent), transparent 70%),
+      radial-gradient(50rem 36rem at 85% 90%, color-mix(in oklab, var(--color-crema) 10%, transparent), transparent 70%),
+      var(--color-surface);
   }
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 2px;
+/* keyboard focus ring; in the base layer so a field that draws its own focus style can turn it off */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-crema);
+    outline-offset: 2px;
+  }
 }
 
-@media (prefers-reduced-motion: reduce) {
+/* Touch behaviour of a phone app. In the base layer so a utility class can override it. */
+@layer base {
+  /* no double-tap zoom, so taps answer at once; pinch zoom still works */
   * {
-    scroll-behavior: auto !important;
-    transition: none !important;
+    touch-action: manipulation;
+  }
+
+  /* pressing a control shrinks it a little, like a native button */
+  button {
+    transition:
+      transform 160ms var(--ease-out-expo),
+      background-color 160ms ease,
+      color 160ms ease,
+      opacity 160ms ease,
+      box-shadow 160ms ease;
+  }
+  button:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
+  /* long-pressing a control doesn't select its label */
+  button,
+  [role="tab"],
+  [role="switch"],
+  [role="radio"] {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* no link preview, "Save image" menu or drag ghost on long press */
+  a,
+  img,
+  video {
+    -webkit-touch-callout: none;
+  }
+  img,
+  video {
+    -webkit-user-drag: none;
+  }
+
+  /* the display face: Fraunces with soft corners, sized for headlines */
+  .font-display {
+    font-variation-settings: "SOFT" 60;
+    font-optical-sizing: auto;
+  }
+}
+
+/* Press response for links and cards that act like buttons (buttons get it from the base layer) */
+@utility press {
+  transition:
+    transform 160ms var(--ease-out-expo),
+    opacity 160ms ease,
+    background-color 160ms ease;
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+/* Frosted material over content, like iOS bars and sheets */
+@utility glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(22px) saturate(1.7);
+  backdrop-filter: blur(22px) saturate(1.7);
+}
+
+/* Frosted material over photos */
+@utility glass-dark {
+  background: rgb(18 11 8 / 0.34);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+  box-shadow: inset 0 0 0 0.5px rgb(255 255 255 / 0.18);
+}
+
+/* A placeholder that shimmers while its content loads */
+@utility skeleton {
+  background: linear-gradient(
+      100deg,
+      transparent 20%,
+      color-mix(in oklab, var(--color-card) 70%, transparent) 50%,
+      transparent 80%
+    )
+    var(--color-surface);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s linear infinite;
+}
+
+/* The gradient ring around someone who posted today, like a story ring */
+@utility ring-story {
+  background: var(--ring-story);
+}
+
+/* With the keyboard up on a phone, the tab bar steps aside, as in native apps */
+@media (pointer: coarse) {
+  #app:has(main :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea):focus) > nav[aria-label="Main"] {
+    display: none;
   }
 }
 
@@ -57,14 +258,344 @@ body {
   display: none;
 }
 
-button {
-  transition: transform 120ms ease, background-color 160ms ease, color 160ms ease;
-}
-button:active {
-  transform: scale(0.96);
+/* ---------- motion ---------- */
+
+@keyframes shimmer {
+  from {
+    background-position: 150% 0;
+  }
+  to {
+    background-position: -50% 0;
+  }
 }
 
-body {
-  font-feature-settings: "ss01", "tnum";
-  -webkit-font-smoothing: antialiased;
+/* content arriving: a short rise with a fade */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rise {
+  animation: rise 520ms var(--ease-out-expo) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.fade-in {
+  animation: fade-in 400ms ease both;
+}
+
+/* a tapped icon answers with a springy bounce */
+@keyframes pop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.28);
+  }
+  65% {
+    transform: scale(0.92);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.pop {
+  animation: pop 420ms var(--ease-out-expo);
+}
+
+/* Double-tap like: a heart where the finger was */
+@keyframes heart-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(var(--tilt, 0deg)) scale(0.3);
+  }
+  18% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(var(--tilt, 0deg)) scale(1.15);
+  }
+  32% {
+    transform: translate(-50%, -50%) rotate(var(--tilt, 0deg)) scale(0.95);
+  }
+  45%,
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(var(--tilt, 0deg)) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -110%) rotate(var(--tilt, 0deg)) scale(0.85);
+  }
+}
+@keyframes heart-fade {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.heart-pop {
+  transform: translate(-50%, -50%);
+  animation: heart-pop 850ms cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+/* little sparks flying out of the like button */
+@keyframes spark {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--a)) translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(-22px) scale(0.4);
+  }
+}
+.spark {
+  animation: spark 520ms var(--ease-out-expo) forwards;
+}
+
+/* espresso loader: the cup fills, the crema settles, steam rises */
+@keyframes pour {
+  0% {
+    transform: translateY(100%);
+  }
+  70%,
+  100% {
+    transform: translateY(18%);
+  }
+}
+@keyframes stream {
+  0%,
+  10% {
+    transform: scaleY(0);
+  }
+  20%,
+  62% {
+    transform: scaleY(1);
+  }
+  72%,
+  100% {
+    transform: scaleY(0);
+    transform-origin: bottom;
+  }
+}
+@keyframes steam {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scaleX(0.9);
+  }
+  50% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10px) scaleX(1.1);
+  }
+}
+
+/* photo columns that drift on the sign-in screen */
+@keyframes drift-up {
+  to {
+    transform: translateY(-50%);
+  }
+}
+@keyframes drift-down {
+  from {
+    transform: translateY(-50%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* the light sweeping across a voucher, so a screenshot can't pass for the live one */
+@keyframes sheen {
+  from {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  to {
+    transform: translateX(220%) skewX(-18deg);
+  }
+}
+
+/* banners slide down from the top */
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-120%);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* the camera's shutter: a white flash over the viewfinder that fades out */
+@keyframes shutter {
+  from {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.shutter {
+  animation: shutter 450ms ease-out both;
+}
+
+/* the flip button turns half a circle */
+@keyframes half-turn {
+  from {
+    transform: rotate(0);
+  }
+  to {
+    transform: rotate(180deg);
+  }
+}
+.half-turn {
+  animation: half-turn 420ms var(--ease-out-expo);
+}
+
+/* ---------- screen transitions (React <ViewTransition>, see components/Screen.tsx) ---------- */
+
+::view-transition {
+  pointer-events: none;
+}
+
+/* going deeper: the old screen drifts left and dims, the new one slides in from the right */
+::view-transition-old(.nav-forward) {
+  animation: 380ms var(--ease-ios) both vt-out-left;
+}
+::view-transition-new(.nav-forward) {
+  animation: 380ms var(--ease-ios) both vt-in-right;
+}
+::view-transition-old(.nav-back) {
+  animation: 340ms var(--ease-ios) both vt-out-right;
+}
+::view-transition-new(.nav-back) {
+  animation: 340ms var(--ease-ios) both vt-in-left;
+}
+/* switching tabs: a quick cross-fade */
+::view-transition-old(.tab) {
+  animation: 140ms ease-out both vt-fade-out;
+}
+::view-transition-new(.tab) {
+  animation: 200ms ease-out 40ms both vt-fade-in;
+}
+
+@keyframes vt-in-right {
+  from {
+    transform: translateX(100%);
+    box-shadow: -18px 0 40px rgb(0 0 0 / 0.18);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes vt-out-left {
+  to {
+    transform: translateX(-28%);
+    filter: brightness(0.82);
+  }
+}
+@keyframes vt-in-left {
+  from {
+    transform: translateX(-28%);
+    filter: brightness(0.82);
+  }
+}
+@keyframes vt-out-right {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+
+/* a thumbnail growing into the full post */
+::view-transition-group(.morph) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease-ios);
+}
+::view-transition-image-pair(.morph) {
+  animation-name: via-blur;
+}
+@keyframes via-blur {
+  30% {
+    filter: blur(2px);
+  }
+}
+
+/* the tab bar stays put while screens move */
+::view-transition-group(tabbar) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(tabbar) {
+  display: none;
+}
+::view-transition-new(tabbar) {
+  animation: none;
+}
+
+/* ---------- reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+    transition: none !important;
+  }
+  .rise,
+  .fade-in,
+  .pop,
+  .spark,
+  .half-turn,
+  .skeleton {
+    animation: none !important;
+  }
+  .heart-pop {
+    animation-name: heart-fade;
+  }
+  .motion-safe-only {
+    display: none;
+  }
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+/* tablets and computers show the side rail (SideRail in BottomNav.tsx) instead of the phone tab bar */
+@media (min-width: 768px) {
+  #app > nav[aria-label="Main"]:not([data-rail]) {
+    display: none;
+  }
 }

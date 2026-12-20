@@ -79,7 +79,7 @@
       "enabled": true,
       // Specifies an ordered list of seed files to load during db reset.
       // Supports glob patterns relative to supabase directory: "./seeds/*.sql"
-      "sql_paths": ["./seed.sql"]
+      "sql_paths": ["./seed.sql", "./seed-local.sql"]
     },
 
     "network_restrictions": {
@@ -463,6 +463,16 @@
     // "secrets": {
     //   "secret_key": "env(SECRET_VALUE)"
     // },
+  },
+
+  // Edge Functions. The database calls "push" and "moderate" with a shared secret, not a user's sign-in.
+  "functions": {
+    "push": {
+      "verify_jwt": false
+    },
+    "moderate": {
+      "verify_jwt": false
+    }
   },
 
   "analytics": {

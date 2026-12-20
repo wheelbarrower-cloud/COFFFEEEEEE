@@ -1,13 +1,12 @@
 import { HeaderIcons } from "./HeaderIcons";
-import { LanguageToggle } from "./LanguageToggle";
 
-export function Header({ title, action }: { title: string; action?: React.ReactNode }) {
+/** Top of a main screen: a large title, and search and notifications on the right. */
+export function Header({ title, action, icons = true }: { title: string; action?: React.ReactNode; icons?: boolean }) {
   return (
-    <header className="flex items-center gap-2 px-5 pb-2 pt-[calc(0.875rem+env(safe-area-inset-top))]">
-      <h1 className="font-display mr-auto text-[24px] font-semibold leading-8 tracking-[-0.015em]">{title}</h1>
+    <header className="glass sticky top-0 z-20 flex items-center gap-1 px-5 pb-2.5 pt-[calc(0.75rem+env(safe-area-inset-top))]">
+      <h1 className="font-display mr-auto text-[30px] font-semibold leading-9 tracking-[-0.025em]">{title}</h1>
       {action}
-      <HeaderIcons />
-      <LanguageToggle />
+      {icons && <HeaderIcons />}
     </header>
   );
 }
