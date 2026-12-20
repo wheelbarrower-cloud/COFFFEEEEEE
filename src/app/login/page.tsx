@@ -58,7 +58,7 @@ export default function LoginPage() {
         <LanguageToggle />
       </div>
       <div className="mt-10">
-        <p className="font-display text-[28px] font-semibold italic leading-9 tracking-[-0.02em]">Crema Club</p>
+        <p className="font-display text-[28px] font-semibold italic leading-9 tracking-[-0.02em]">Cupshot</p>
         <h1 className="font-display mt-2 max-w-[18ch] text-[22px] font-semibold leading-7">{t("welcomeTitle")}</h1>
         <p className="mt-2 text-[15px] text-ink-muted">{t("signInToContinue")}</p>
       </div>

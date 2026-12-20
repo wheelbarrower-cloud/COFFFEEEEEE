@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Crema Club",
-    short_name: "Crema",
+    name: "Cupshot",
+    short_name: "Cupshot",
     description: "A photo and video feed, latte art camera and café map for coffee lovers.",
     start_url: "/",
     display: "standalone",

@@ -11,7 +11,7 @@ let kuba: Page;
 let cafeId: string;
 let postId: string;
 
-test("a café owner adds a café with a Crema Club discount", async ({ browser }, info) => {
+test("a café owner adds a café with a Cupshot discount", async ({ browser }, info) => {
   owner = (await person(browser, info)).page;
   await signUp(owner, "owner@test.local");
   await rename(owner, "kafo.owner");
@@ -90,7 +90,7 @@ test("the owner sends the tax ID; a moderator rejects it, then approves the seco
   expect(await value("select verified_at is not null from public.cafes where id = $1", [cafeId])).toBe(true);
 
   await owner.goto("/notifications");
-  await expect(owner.locator("main li").filter({ hasText: "Ziarenko is verified. Your Crema Club discount now shows to everyone." })).toHaveCount(1);
+  await expect(owner.locator("main li").filter({ hasText: "Ziarenko is verified. Your Cupshot discount now shows to everyone." })).toHaveCount(1);
   await owner.goto("/profile");
   await expect(verify.getByText(/Verified on .*Your discount shows to everyone\./)).toBeVisible();
 });

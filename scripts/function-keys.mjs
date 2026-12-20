@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Makes the keys for Crema Club's background functions: "push" (phone notifications) and
+// Makes the keys for Cupshot's background functions: "push" (phone notifications) and
 // "moderate" (automatic photo checks), and the secret the database sends them.
 //
 //   node scripts/function-keys.mjs            prints keys and the setup steps for your live project
@@ -56,7 +56,7 @@ if (local) {
   console.log(`NEXT_PUBLIC_VAPID_PUBLIC_KEY=${publicKey}`);
 } else {
   const secret = randomBytes(24).toString("base64url");
-  console.log(`Keys for Crema Club's background functions (DEPLOY.md, step 7). Keep the private key and the secret
+  console.log(`Keys for Cupshot's background functions (DEPLOY.md, step 7). Keep the private key and the secret
 out of chat and out of git. Keep the notification keys for good: with new keys, everyone has to turn
 notifications on again.
 

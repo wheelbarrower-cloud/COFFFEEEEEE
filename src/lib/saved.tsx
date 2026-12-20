@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 
+// Stored under the app's first name, so posts saved before the rename stay saved.
 const KEY = "crema.saved";
 
 type Saved = { ids: string[]; toggle: (id: string) => void };

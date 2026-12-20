@@ -1,5 +1,5 @@
 // Service worker: caches the app shell so the PWA opens offline, and shows push notifications.
-const CACHE = "crema-v4";
+const CACHE = "cupshot-v5";
 const SHELL = [
   "/",
   "/map",
@@ -73,7 +73,7 @@ self.addEventListener("push", (event) => {
     data = { body: event.data ? event.data.text() : "" };
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || "Crema Club", {
+    self.registration.showNotification(data.title || "Cupshot", {
       body: data.body || "",
       icon: "/icon-192.png",
       badge: "/badge-96.png",

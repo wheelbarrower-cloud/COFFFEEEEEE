@@ -11,10 +11,10 @@ const sans = DM_Sans({ variable: "--font-dm", subsets: ["latin", "latin-ext"] })
 const display = Fraunces({ variable: "--font-fraunces", subsets: ["latin", "latin-ext"], weight: ["600"] });
 
 export const metadata: Metadata = {
-  title: "Crema Club",
+  title: "Cupshot",
   description: "A photo and video feed, latte art camera and café map for coffee lovers.",
-  applicationName: "Crema Club",
-  appleWebApp: { capable: true, title: "Crema Club", statusBarStyle: "default" },
+  applicationName: "Cupshot",
+  appleWebApp: { capable: true, title: "Cupshot", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {

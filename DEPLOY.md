@@ -1,6 +1,6 @@
 # Going live
 
-This guide takes Crema Club from your computer to a public address with real accounts. Plan for about an hour. You'll need accounts at Supabase, Vercel and Google Cloud, plus an email sending service and a domain for sending email.
+This guide takes Cupshot from your computer to a public address with real accounts. Plan for about an hour. You'll need accounts at Supabase, Vercel and Google Cloud, plus an email sending service and a domain for sending email.
 
 Keys and passwords go only into Vercel's environment settings, Supabase's secrets and your own `.env.local`. Never commit them, and never paste them into a chat or an issue.
 
@@ -34,7 +34,7 @@ Supabase's built-in email only reaches the members of your Supabase team, two me
    - Username: `resend`
    - Password: the Resend API key
    - Sender email: an address at your domain, such as `hello@your-domain.pl`
-   - Sender name: `Crema Club`
+   - Sender name: `Cupshot`
 5. Turning this on raises the limit to 30 emails an hour. Change it in **Authentication > Rate Limits** if you need more.
 6. Optional: translate the emails in **Authentication > Emails > Templates** (for example, the confirmation email into Polish).
 
@@ -46,23 +46,23 @@ Supabase's built-in email only reaches the members of your Supabase team, two me
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: the publishable key from step 1
    - `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY`: the key from step 6 (you can add it later)
    - `NEXT_PUBLIC_VAPID_PUBLIC_KEY`: the public key from step 7 (you can add it later)
-3. Deploy. You get an address like `https://crema-club.vercel.app`. To use your own domain, add it in **Settings > Domains**.
+3. Deploy. You get an address like `https://cupshot.vercel.app`. To use your own domain, add it in **Settings > Domains**.
 4. These values are built into the app, so after changing any of them, redeploy (**Deployments > ⋯ > Redeploy**).
 
 ## 4. Tell Supabase where the app lives
 
 In Supabase, open **Authentication > URL Configuration**:
 
-- **Site URL:** your live address, such as `https://crema-club.vercel.app` or your own domain.
+- **Site URL:** your live address, such as `https://cupshot.vercel.app` or your own domain.
 - **Redirect URLs:** add `https://<your-address>/**`. Keep `http://localhost:3000/**` if you also run the app on your computer.
 
 Sign-up confirmation links and Google sign-in only return to addresses on this list.
 
 ## 5. Turn on Google sign-in
 
-1. In [Google Cloud console](https://console.cloud.google.com), create a project called Crema Club.
+1. In [Google Cloud console](https://console.cloud.google.com), create a project called Cupshot.
 2. Open **Google Auth Platform**:
-   - **Branding:** app name, support email, logo, and links to `https://<your-address>/privacy` and `https://<your-address>/terms`. Add your domain under authorised domains.
+   - **Branding:** app name `Cupshot`, support email, logo, and links to `https://<your-address>/privacy` and `https://<your-address>/terms`. Add your domain under authorised domains.
    - **Audience:** choose External. While the app is in testing, only the test users you list can sign in; publish it when you launch.
    - **Data Access:** keep the default email and profile scopes and add `openid`.
    - **Clients:** create a client of type **Web application**.
@@ -87,7 +87,7 @@ Two background jobs run as Supabase Edge Functions, and the database starts them
 
 Until you finish these steps, the Notifications section stays hidden in Settings and posts aren't checked; everything else works.
 
-1. In the project folder on your computer, run `node scripts/function-keys.mjs`. It makes the notification keys and a secret that only the database and the functions share, and prints steps 2, 4, 5 and 6 with your values filled in. Keep the output to yourself: whoever has the private key can send notifications as Crema Club. Keep the same keys for good, too: with new keys, everyone has to turn notifications on again.
+1. In the project folder on your computer, run `node scripts/function-keys.mjs`. It makes the notification keys and a secret that only the database and the functions share, and prints steps 2, 4, 5 and 6 with your values filled in. Keep the output to yourself: whoever has the private key can send notifications as Cupshot. Keep the same keys for good, too: with new keys, everyone has to turn notifications on again.
 2. In Vercel, add `NEXT_PUBLIC_VAPID_PUBLIC_KEY` with the public key, then redeploy.
 3. Make the Cloud Vision key, in the Google Cloud project from step 5:
    1. **APIs & Services > Library**: enable **Cloud Vision API**.
@@ -124,7 +124,7 @@ The daily reminder job runs every hour, on the hour, and reaches the people whos
 
 ## 8. Finish the legal pages
 
-The privacy policy (`/privacy`) and terms of use (`/terms`) are written in English and Polish for a small app run from Poland. They are a starting template, not legal advice. Have them checked before launch, especially if you run Crema Club as a business.
+The privacy policy (`/privacy`) and terms of use (`/terms`) are written in English and Polish for a small app run from Poland. They are a starting template, not legal advice. Have them checked before launch, especially if you run Cupshot as a business.
 
 1. Open `src/lib/legal.ts` and replace everything in square brackets in `LEGAL`: your name or company, address, contact email, the Supabase region, your email service and the backup and log retention days. Change `updated` to the date you publish.
 2. The contact email is also where people send appeals, data requests and reports of illegal content (the Digital Services Act requires a point of contact), so use an inbox you read.

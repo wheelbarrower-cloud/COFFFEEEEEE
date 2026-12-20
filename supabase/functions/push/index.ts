@@ -24,6 +24,8 @@ type Locale = "en" | "pl";
 // ---------------------------------------------------------------------------
 // Texts
 // ---------------------------------------------------------------------------
+const APP = "Cupshot"; // every notification's title
+
 const TEXT = {
   en: {
     like: (a: string) => `${a} liked your post`,
@@ -36,9 +38,9 @@ const TEXT = {
     hiddenAuto: "Our automatic check hid your post. Tap to see why.",
     hiddenFound: "A moderator hid your post. Tap to see why.",
     report: "We reviewed your report. Tap to see what we decided.",
-    verified: (cafe: string) => `${cafe} is verified. Your Crema Club discount now shows to everyone.`,
+    verified: (cafe: string) => `${cafe} is verified. Your Cupshot discount now shows to everyone.`,
     rejected: (cafe: string) => `We couldn't verify ${cafe}. Tap to see why.`,
-    discount: (cafe: string, n: string) => `${cafe} now gives Crema Club members ${n}% off`,
+    discount: (cafe: string, n: string) => `${cafe} now gives Cupshot members ${n}% off`,
     reminder: (streak: number) =>
       streak > 1 ? `Keep your ${streak}-day streak going: post today's coffee.` : "Time for today's cup? Post your coffee.",
   },
@@ -53,9 +55,9 @@ const TEXT = {
     hiddenAuto: "Nasza automatyczna kontrola ukryła Twój post. Dotknij, aby zobaczyć dlaczego.",
     hiddenFound: "Moderator ukrył Twój post. Dotknij, aby zobaczyć dlaczego.",
     report: "Sprawdziliśmy Twoje zgłoszenie. Dotknij, aby zobaczyć decyzję.",
-    verified: (cafe: string) => `${cafe} ma weryfikację. Twoja zniżka Crema Club jest teraz widoczna dla wszystkich.`,
+    verified: (cafe: string) => `${cafe} ma weryfikację. Twoja zniżka Cupshot jest teraz widoczna dla wszystkich.`,
     rejected: (cafe: string) => `Nie udało się zweryfikować ${cafe}. Dotknij, aby zobaczyć dlaczego.`,
-    discount: (cafe: string, n: string) => `${cafe} daje teraz członkom Crema Club ${n}% zniżki`,
+    discount: (cafe: string, n: string) => `${cafe} daje teraz ${n}% zniżki z Cupshot`,
     reminder: (streak: number) =>
       streak > 1 ? `Nie przerywaj serii ${streak} dni: wrzuć dzisiejszą kawę.` : "Czas na dzisiejszą kawę? Wrzuć zdjęcie.",
   },
@@ -81,35 +83,35 @@ function render(m: Message): Payload {
 
 function text(m: Message): Payload {
   const t = TEXT[m.locale] ?? TEXT.en;
-  const actor = m.actor ?? "Crema Club";
+  const actor = m.actor ?? APP;
   const cafe = m.cafe_name ?? "";
   const body = short(m.body ?? "");
   switch (m.type) {
     case "like":
-      return { title: "Crema Club", body: t.like(actor), url: `/p/${m.post}`, tag: `like:${m.post}` };
+      return { title: APP, body: t.like(actor), url: `/p/${m.post}`, tag: `like:${m.post}` };
     case "comment":
-      return { title: "Crema Club", body: t.comment(actor, body), url: `/p/${m.post}` };
+      return { title: APP, body: t.comment(actor, body), url: `/p/${m.post}` };
     case "follow":
-      return { title: "Crema Club", body: t.follow(actor), url: `/u/${actor}`, tag: `follow:${actor}` };
+      return { title: APP, body: t.follow(actor), url: `/u/${actor}`, tag: `follow:${actor}` };
     case "review":
-      return { title: "Crema Club", body: t.review(actor, cafe, body), url: `/cafe/${m.cafe}` };
+      return { title: APP, body: t.review(actor, cafe, body), url: `/cafe/${m.cafe}` };
     case "hidden": {
       // "<what>:<reason>", plus ":auto" (hidden by the photo check) or ":found" (flagged by it, hidden by a moderator)
       const [what, , how] = body.split(":");
       const text =
         how === "auto" ? t.hiddenAuto : how === "found" ? t.hiddenFound : what === "comment" ? t.hiddenComment : what === "review" ? t.hiddenReview : t.hiddenPost;
-      return { title: "Crema Club", body: text, url: "/notifications" };
+      return { title: APP, body: text, url: "/notifications" };
     }
     case "report":
-      return { title: "Crema Club", body: t.report, url: "/notifications" };
+      return { title: APP, body: t.report, url: "/notifications" };
     case "cafe":
       return body === "verified"
-        ? { title: "Crema Club", body: t.verified(cafe), url: `/cafe/${m.cafe}` }
-        : { title: "Crema Club", body: t.rejected(cafe), url: "/notifications" };
+        ? { title: APP, body: t.verified(cafe), url: `/cafe/${m.cafe}` }
+        : { title: APP, body: t.rejected(cafe), url: "/notifications" };
     case "discount":
-      return { title: "Crema Club", body: t.discount(cafe, body), url: `/cafe/${m.cafe}`, tag: `discount:${m.cafe}` };
+      return { title: APP, body: t.discount(cafe, body), url: `/cafe/${m.cafe}`, tag: `discount:${m.cafe}` };
     default:
-      return { title: "Crema Club", body: "", url: "/notifications" };
+      return { title: APP, body: "", url: "/notifications" };
   }
 }
 
@@ -236,7 +238,7 @@ Deno.serve(async (req) => {
     const due = await rpc<{ locale: Locale; streak: number; devices: Device[] }[]>("push_reminders", {});
     for (const r of due) {
       const lang = r.locale === "pl" ? "pl" : "en";
-      jobs.push({ devices: r.devices, payload: { title: "Crema Club", body: TEXT[lang].reminder(r.streak), url: "/camera", tag: "reminder", lang } });
+      jobs.push({ devices: r.devices, payload: { title: APP, body: TEXT[lang].reminder(r.streak), url: "/camera", tag: "reminder", lang } });
     }
   }
 

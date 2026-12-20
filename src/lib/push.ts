@@ -20,6 +20,7 @@ export const pushConfigured = backendOn && VAPID_PUBLIC_KEY.length > 0;
  */
 export type PushState = "loading" | "unsupported" | "install" | "blocked" | "off" | "on";
 
+// Stored under the app's first name, so devices set up before the rename stay in sync.
 const SAVED_KEY = "crema.push";
 
 function fromB64u(s: string) {

@@ -1,4 +1,4 @@
-# Crema Club
+# Cupshot
 
 A social app for coffee lovers, built as an installable web app (PWA): a vertical photo and video feed, a latte art camera, and a café map with reviews. English and Polish.
 
@@ -67,7 +67,7 @@ Extras:
 - **Notifications** for likes, comments, follows and reviews of your café, with an unread badge on the bell. Blocked people never notify you, and liking or following again doesn't repeat a notification.
 - **Phone notifications** (Web Push), turned on per device in Settings: likes, comments and follows; discounts from cafés you follow (off until you turn them on); and a daily reminder at the hour you pick, in your own time zone, only on days you haven't posted, with your streak. They arrive in your language even when the app is closed. The database hands each one to the `push` Edge Function (`supabase/functions/push`), which encrypts it for each phone (RFC 8291) and signs it with the app's VAPID key; phones the push service no longer knows are removed. On iPhone and iPad they work after Add to Home Screen. Set up in [DEPLOY.md](DEPLOY.md), step 7.
 - **Search** for people, cafés (name, district, city) and posts (title, drink, place).
-- **Café page** with description, reviews, posts tagged at the café, and the Crema Club discount: percentage, details and end date, plus a "show at the counter" screen with the member's username and today's date.
+- **Café page** with description, reviews, posts tagged at the café, and the Cupshot discount: percentage, details and end date, plus a "show at the counter" screen with the member's username and today's date.
 - **Café verification:** the owner sends the café's tax ID (NIP; the app and the database check its checksum) and optionally a website, phone and note. Moderators see the requests on the moderation page with links to the VAT White List and the REGON search, then approve or reject with a reason; the owner gets a notification either way. Verified cafés get a badge on the café page, map and search, and only verified cafés show their discount. Renaming a café removes the badge until it's checked again. Owners can't verify themselves, and moderators can't decide on their own café.
 - **Weekly challenge:** moderators create one from the moderation page; people join from the challenge page or tick it on New post, and entries are ranked by likes. Entries close when the challenge ends.
 

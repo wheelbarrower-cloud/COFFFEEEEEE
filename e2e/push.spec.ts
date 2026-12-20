@@ -184,7 +184,7 @@ test("a new follower reaches her phone, encrypted and signed; others can't touch
   await marek.getByRole("button", { name: "Follow", exact: true }).click();
   await expect(marek.getByRole("button", { name: "Following", exact: true })).toBeVisible();
   expect(await nextPush(lenaPhone, before)).toEqual({
-    title: "Crema Club",
+    title: "Cupshot",
     body: "marek.brews started following you",
     url: "/u/marek.brews",
     tag: "follow:marek.brews",
@@ -227,7 +227,7 @@ test("she gets them in Polish after switching, and only the kinds she chose", as
   await marek.goto(`/p/${postId}`);
   await marek.getByRole("button", { name: "Like" }).first().click();
   expect(await nextPush(lenaPhone, before)).toEqual({
-    title: "Crema Club",
+    title: "Cupshot",
     body: "marek.brews polubił(a) Twój post",
     url: `/p/${postId}`,
     tag: `like:${postId}`,
@@ -268,7 +268,7 @@ test("the daily reminder comes at her hour, on her clock, with her streak, unles
      select public.call_function('push', '{"reminders": true}'::jsonb);`,
   );
   expect(await nextPush(lenaPhone, before)).toEqual({
-    title: "Crema Club",
+    title: "Cupshot",
     body: "Nie przerywaj serii 2 dni: wrzuć dzisiejszą kawę.",
     url: "/camera",
     tag: "reminder",
@@ -307,8 +307,8 @@ test("a verified café she follows adds a discount", async ({ browser }, info) =
   const before = to(lenaPhone).length;
   await sql("update cafes set discount_pct = 15 where id = $1", [cafeId]);
   expect(await nextPush(lenaPhone, before)).toEqual({
-    title: "Crema Club",
-    body: "Pod Lipą daje teraz członkom Crema Club 15% zniżki",
+    title: "Cupshot",
+    body: "Pod Lipą daje teraz 15% zniżki z Cupshot",
     url: `/cafe/${cafeId}`,
     tag: `discount:${cafeId}`,
     lang: "pl",
@@ -316,7 +316,7 @@ test("a verified café she follows adds a discount", async ({ browser }, info) =
 
   // in the app too, linking to the café
   await lena.goto("/notifications");
-  await expect(lena.getByRole("link", { name: /Pod Lipą daje teraz członkom Crema Club 15% zniżki/ })).toHaveAttribute("href", `/cafe/${cafeId}`);
+  await expect(lena.getByRole("link", { name: /Pod Lipą daje teraz 15% zniżki z Cupshot/ })).toHaveAttribute("href", `/cafe/${cafeId}`);
 
   // a new percentage the same week doesn't send another
   await sql("update cafes set discount_pct = 20 where id = $1", [cafeId]);
@@ -334,7 +334,7 @@ test("the phone shows what arrives, through the app's service worker", async () 
   await cdp.send("ServiceWorker.deliverPushMessage", {
     origin: new URL(scopeURL).origin,
     registrationId,
-    data: JSON.stringify({ title: "Crema Club", body: "marek.brews polubił(a) Twój post", url: `/p/${postId}`, tag: `like:${postId}`, lang: "pl" }),
+    data: JSON.stringify({ title: "Cupshot", body: "marek.brews polubił(a) Twój post", url: `/p/${postId}`, tag: `like:${postId}`, lang: "pl" }),
   });
   const shown = () =>
     lena.evaluate(async () =>
@@ -349,7 +349,7 @@ test("the phone shows what arrives, through the app's service worker", async () 
       })),
     );
   await expect.poll(shown).toEqual([
-    { title: "Crema Club", body: "marek.brews polubił(a) Twój post", tag: `like:${postId}`, lang: "pl", url: `/p/${postId}`, icon: "/icon-192.png", badge: "/badge-96.png" },
+    { title: "Cupshot", body: "marek.brews polubił(a) Twój post", tag: `like:${postId}`, lang: "pl", url: `/p/${postId}`, icon: "/icon-192.png", badge: "/badge-96.png" },
   ]);
   await cdp.detach();
 });

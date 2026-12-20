@@ -17,12 +17,12 @@ export function useUnread() {
     const id = setInterval(load, 60_000);
     const onVis = () => document.visibilityState === "visible" && load();
     document.addEventListener("visibilitychange", onVis);
-    window.addEventListener("crema:read", load);
+    window.addEventListener("cupshot:read", load);
     return () => {
       alive = false;
       clearInterval(id);
       document.removeEventListener("visibilitychange", onVis);
-      window.removeEventListener("crema:read", load);
+      window.removeEventListener("cupshot:read", load);
     };
   }, [user]);
   return backendOn && user ? n : 0;

@@ -32,7 +32,7 @@ function loadGoogleMaps(): Promise<void> {
   return loading;
 }
 
-// Map colours follow the Crema Club palette
+// Map colours follow the Cupshot palette
 const STYLE: google.maps.MapTypeStyle[] = [
   { elementType: "geometry", stylers: [{ color: "#ede1cb" }] },
   { elementType: "labels.text.fill", stylers: [{ color: "#6e5646" }] },

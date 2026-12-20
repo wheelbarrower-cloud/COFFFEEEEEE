@@ -25,7 +25,7 @@ const privacy: Record<Locale, LegalDoc> = {
   en: {
     title: "Privacy policy",
     intro:
-      "This policy explains what personal data Crema Club collects, why, who we share it with and what your rights are. Crema Club is a coffee community app: you post coffee photos and videos, rate beans, find cafés and join weekly challenges.",
+      "This policy explains what personal data Cupshot collects, why, who we share it with and what your rights are. Cupshot is a coffee community app: you post coffee photos and videos, rate beans, find cafés and join weekly challenges.",
     sections: [
       {
         id: "controller",
@@ -64,7 +64,7 @@ const privacy: Record<Locale, LegalDoc> = {
         body: [
           [
             "To run your account and show your content in the app. This is needed to provide the service you signed up for (GDPR art. 6(1)(b)).",
-            "To keep Crema Club safe with spam limits, blocking, reports, automatic photo checks and moderation. This is our legitimate interest in a safe community (art. 6(1)(f)).",
+            "To keep Cupshot safe with spam limits, blocking, reports, automatic photo checks and moderation. This is our legitimate interest in a safe community (art. 6(1)(f)).",
             "To answer legal requests and meet our duties under EU law, such as the Digital Services Act (art. 6(1)(c)).",
             "To send emails you need, such as confirming your address or resetting your password (art. 6(1)(b)).",
             "To send the phone notifications you turned on, including café discounts only if you chose them (your consent, art. 6(1)(a)). You can turn any of them off in Settings at any time.",
@@ -76,7 +76,7 @@ const privacy: Record<Locale, LegalDoc> = {
         id: "recipients",
         h: "Who we share it with",
         body: [
-          "These providers run parts of Crema Club for us and may use the data only on our instructions:",
+          "These providers run parts of Cupshot for us and may use the data only on our instructions:",
           [
             "Supabase: database, sign-in and photo storage. Our project runs in the EU, in {supabaseRegion}.",
             "Vercel: hosts the website and may process your IP address while serving pages.",
@@ -112,7 +112,7 @@ const privacy: Record<Locale, LegalDoc> = {
       {
         id: "age",
         h: "Age",
-        body: ["Crema Club is for people aged 16 and over. If you believe a younger child has an account, tell us at {email} and we'll delete it."],
+        body: ["Cupshot is for people aged 16 and over. If you believe a younger child has an account, tell us at {email} and we'll delete it."],
       },
       {
         id: "device",
@@ -131,7 +131,7 @@ const privacy: Record<Locale, LegalDoc> = {
   pl: {
     title: "Polityka prywatności",
     intro:
-      "Ta polityka wyjaśnia, jakie dane osobowe zbiera Crema Club, w jakim celu, komu je przekazujemy i jakie masz prawa. Crema Club to aplikacja dla miłośników kawy: publikujesz zdjęcia i filmy kawy, oceniasz ziarno, znajdujesz kawiarnie i bierzesz udział w wyzwaniach tygodnia.",
+      "Ta polityka wyjaśnia, jakie dane osobowe zbiera Cupshot, w jakim celu, komu je przekazujemy i jakie masz prawa. Cupshot to aplikacja dla miłośników kawy: publikujesz zdjęcia i filmy kawy, oceniasz ziarno, znajdujesz kawiarnie i bierzesz udział w wyzwaniach tygodnia.",
     sections: [
       {
         id: "controller",
@@ -170,7 +170,7 @@ const privacy: Record<Locale, LegalDoc> = {
         body: [
           [
             "Prowadzenie konta i wyświetlanie Twoich treści w aplikacji. To niezbędne do świadczenia usługi, z której korzystasz (art. 6 ust. 1 lit. b RODO).",
-            "Bezpieczeństwo Crema Club: limity antyspamowe, blokowanie, zgłoszenia, automatyczna kontrola zdjęć i moderacja. To nasz prawnie uzasadniony interes w bezpiecznej społeczności (art. 6 ust. 1 lit. f RODO).",
+            "Bezpieczeństwo aplikacji Cupshot: limity antyspamowe, blokowanie, zgłoszenia, automatyczna kontrola zdjęć i moderacja. To nasz prawnie uzasadniony interes w bezpiecznej społeczności (art. 6 ust. 1 lit. f RODO).",
             "Odpowiadanie na żądania organów i wypełnianie obowiązków wynikających z prawa UE, np. aktu o usługach cyfrowych (art. 6 ust. 1 lit. c RODO).",
             "Wysyłanie niezbędnych e-maili, np. potwierdzenia adresu lub resetu hasła (art. 6 ust. 1 lit. b RODO).",
             "Wysyłanie powiadomień na telefon, które włączysz, w tym zniżek kawiarni tylko wtedy, gdy je wybierzesz (Twoja zgoda, art. 6 ust. 1 lit. a RODO). Każde z nich wyłączysz w dowolnej chwili w Ustawieniach.",
@@ -182,7 +182,7 @@ const privacy: Record<Locale, LegalDoc> = {
         id: "recipients",
         h: "Komu przekazujemy dane",
         body: [
-          "Ci dostawcy obsługują części Crema Club w naszym imieniu i mogą przetwarzać dane wyłącznie na nasze polecenie:",
+          "Ci dostawcy obsługują części aplikacji Cupshot w naszym imieniu i mogą przetwarzać dane wyłącznie na nasze polecenie:",
           [
             "Supabase: baza danych, logowanie i przechowywanie zdjęć. Nasz projekt działa w UE, w lokalizacji {supabaseRegion}.",
             "Vercel: hosting strony. Może przetwarzać Twój adres IP podczas wyświetlania stron.",
@@ -218,7 +218,7 @@ const privacy: Record<Locale, LegalDoc> = {
       {
         id: "age",
         h: "Wiek",
-        body: ["Crema Club jest dla osób, które ukończyły 16 lat. Jeśli uważasz, że konto ma młodsze dziecko, napisz na {email}, a usuniemy je."],
+        body: ["Cupshot jest dla osób, które ukończyły 16 lat. Jeśli uważasz, że konto ma młodsze dziecko, napisz na {email}, a usuniemy je."],
       },
       {
         id: "device",
@@ -239,13 +239,13 @@ const privacy: Record<Locale, LegalDoc> = {
 const terms: Record<Locale, LegalDoc> = {
   en: {
     title: "Terms of use",
-    intro: "These terms are the agreement between you and {controller} for using Crema Club. By creating an account, you accept them.",
+    intro: "These terms are the agreement between you and {controller} for using Cupshot. By creating an account, you accept them.",
     sections: [
       {
         id: "service",
         h: "The service",
         body: [
-          "Crema Club is a free app for coffee lovers. You can post coffee photos and videos, add coffee and brew details, rate beans, comment, follow people, find cafés on a map, use café discounts and join weekly challenges. You can browse without an account; posting and interacting need one.",
+          "Cupshot is a free app for coffee lovers. You can post coffee photos and videos, add coffee and brew details, rate beans, comment, follow people, find cafés on a map, use café discounts and join weekly challenges. You can browse without an account; posting and interacting need one.",
           "You need a current browser (Chrome, Safari, Firefox or Edge) with JavaScript turned on, an internet connection and an email address. The camera needs your permission to use your device's camera.",
         ],
       },
@@ -265,7 +265,7 @@ const terms: Record<Locale, LegalDoc> = {
         id: "content",
         h: "What you post",
         body: [
-          "You keep the rights to your photos, videos and texts. You give us a free, non-exclusive licence to store, resize and show them in Crema Club while they're on the service. The licence ends when you delete the content or your account.",
+          "You keep the rights to your photos, videos and texts. You give us a free, non-exclusive licence to store, resize and show them in Cupshot while they're on the service. The licence ends when you delete the content or your account.",
           "Only post content you made or have the right to share. Ask people before posting photos in which they can be recognised.",
         ],
       },
@@ -319,13 +319,13 @@ const terms: Record<Locale, LegalDoc> = {
       {
         id: "complaints",
         h: "Complaints about the service",
-        body: ["If something in Crema Club doesn't work as it should, write to {email} with a description of the problem and your username. We reply within 14 days."],
+        body: ["If something in Cupshot doesn't work as it should, write to {email} with a description of the problem and your username. We reply within 14 days."],
       },
       {
         id: "liability",
         h: "Availability and liability",
         body: [
-          "We work to keep Crema Club running, but it's a free service that may sometimes be unavailable or change. We're not responsible for content posted by other people or for cafés' offers. Nothing in these terms limits your rights as a consumer.",
+          "We work to keep Cupshot running, but it's a free service that may sometimes be unavailable or change. We're not responsible for content posted by other people or for cafés' offers. Nothing in these terms limits your rights as a consumer.",
         ],
       },
       {
@@ -353,13 +353,13 @@ const terms: Record<Locale, LegalDoc> = {
   },
   pl: {
     title: "Regulamin",
-    intro: "Ten regulamin to umowa między Tobą a {controller} dotycząca korzystania z Crema Club. Zakładając konto, akceptujesz go.",
+    intro: "Ten regulamin to umowa między Tobą a {controller} dotycząca korzystania z aplikacji Cupshot. Zakładając konto, akceptujesz go.",
     sections: [
       {
         id: "service",
         h: "Usługa",
         body: [
-          "Crema Club to bezpłatna aplikacja dla miłośników kawy. Możesz publikować zdjęcia i filmy kawy, dodawać dane o kawie i parzeniu, oceniać ziarno, komentować, obserwować innych, znajdować kawiarnie na mapie, korzystać ze zniżek kawiarni i brać udział w wyzwaniach tygodnia. Przeglądać możesz bez konta; publikowanie i interakcje wymagają konta.",
+          "Cupshot to bezpłatna aplikacja dla miłośników kawy. Możesz publikować zdjęcia i filmy kawy, dodawać dane o kawie i parzeniu, oceniać ziarno, komentować, obserwować innych, znajdować kawiarnie na mapie, korzystać ze zniżek kawiarni i brać udział w wyzwaniach tygodnia. Przeglądać możesz bez konta; publikowanie i interakcje wymagają konta.",
           "Potrzebujesz aktualnej przeglądarki (Chrome, Safari, Firefox lub Edge) z włączonym JavaScriptem, połączenia z internetem i adresu e-mail. Aparat wymaga Twojej zgody na dostęp do kamery urządzenia.",
         ],
       },
@@ -379,7 +379,7 @@ const terms: Record<Locale, LegalDoc> = {
         id: "content",
         h: "Twoje treści",
         body: [
-          "Zachowujesz prawa do swoich zdjęć, filmów i tekstów. Udzielasz nam bezpłatnej, niewyłącznej licencji na ich przechowywanie, zmianę rozmiaru i wyświetlanie w Crema Club, dopóki są w serwisie. Licencja wygasa, gdy usuniesz treść lub konto.",
+          "Zachowujesz prawa do swoich zdjęć, filmów i tekstów. Udzielasz nam bezpłatnej, niewyłącznej licencji na ich przechowywanie, zmianę rozmiaru i wyświetlanie w aplikacji Cupshot, dopóki są w serwisie. Licencja wygasa, gdy usuniesz treść lub konto.",
           "Publikuj tylko własne treści albo takie, które masz prawo udostępniać. Zanim opublikujesz zdjęcie, na którym widać rozpoznawalne osoby, zapytaj je o zgodę.",
         ],
       },
@@ -433,13 +433,13 @@ const terms: Record<Locale, LegalDoc> = {
       {
         id: "complaints",
         h: "Reklamacje",
-        body: ["Jeśli coś w Crema Club nie działa tak, jak powinno, napisz na {email}, opisz problem i podaj nazwę użytkownika. Odpowiemy w ciągu 14 dni."],
+        body: ["Jeśli coś w aplikacji Cupshot nie działa tak, jak powinno, napisz na {email}, opisz problem i podaj nazwę użytkownika. Odpowiemy w ciągu 14 dni."],
       },
       {
         id: "liability",
         h: "Dostępność i odpowiedzialność",
         body: [
-          "Dbamy o działanie Crema Club, ale to bezpłatna usługa, która czasem może być niedostępna lub się zmieniać. Nie odpowiadamy za treści publikowane przez inne osoby ani za oferty kawiarni. Nic w tym regulaminie nie ogranicza praw, które przysługują Ci jako konsumentowi.",
+          "Dbamy o działanie aplikacji Cupshot, ale to bezpłatna usługa, która czasem może być niedostępna lub się zmieniać. Nie odpowiadamy za treści publikowane przez inne osoby ani za oferty kawiarni. Nic w tym regulaminie nie ogranicza praw, które przysługują Ci jako konsumentowi.",
         ],
       },
       {

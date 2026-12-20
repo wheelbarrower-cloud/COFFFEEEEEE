@@ -41,7 +41,7 @@ export default function NotificationsPage() {
     fetchNotifications()
       .then((n) => {
         setItems(n);
-        if (n.some((x) => !x.read)) markAllRead().then(() => window.dispatchEvent(new Event("crema:read")));
+        if (n.some((x) => !x.read)) markAllRead().then(() => window.dispatchEvent(new Event("cupshot:read")));
       })
       .catch(() => setItems([]));
   }, [ready, user, router]);
@@ -115,7 +115,7 @@ export default function NotificationsPage() {
                   </p>
                 ) : fromUs(n) ? (
                   <p className="min-w-0 flex-1 text-[14px] leading-5">
-                    <span className="font-semibold">{t("crema")}</span> {hiddenText(n)}
+                    <span className="font-semibold">{t("appName")}</span> {hiddenText(n)}
                     {n.type === "hidden" && <span className="block text-[12.5px] text-accent">{t("nHiddenHelp")}</span>}
                     {n.type === "cafe" && !cafeVerified(n) && <span className="block text-[12.5px] text-accent">{t("nCafeRejectedHelp")}</span>}
                     <span className="whitespace-nowrap text-[12px] text-ink-muted">{ago(n.createdAt, locale)}</span>
